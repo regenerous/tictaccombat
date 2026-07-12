@@ -1,0 +1,10 @@
+# Design references are kept locally and should not be published.
+screenshots/
+
+# Local tooling and generated files
+node_modules/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+npm-debug.log*

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080b21" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tic Tac Combat" />
+    <meta name="description" content="A touch-friendly four-in-a-row battle for two local players." />
+    <title>Tic Tac Combat</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-theme="neon">
+    <div class="background-effects" aria-hidden="true"></div>
+
+    <main class="app-shell">
+      <nav class="theme-picker" aria-label="Choose game theme">
+        <span class="theme-picker__label">Arena style</span>
+        <div class="theme-picker__options" role="group">
+          <button class="theme-option is-active" type="button" data-theme-choice="neon" aria-pressed="true">
+            <span aria-hidden="true">⚡</span> Neon
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="cozy" aria-pressed="false">
+            <span aria-hidden="true">🧵</span> Cozy
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="arcade" aria-pressed="false">
+            <span aria-hidden="true">👾</span> Arcade
+          </button>
+        </div>
+        <button class="sound-toggle" type="button" data-sound-toggle aria-label="Mute sounds" aria-pressed="true" title="Mute sounds">
+          <span data-sound-icon aria-hidden="true">🔊</span>
+        </button>
+      </nav>
+
+      <header class="game-header">
+        <p class="game-header__eyebrow">Four in a row • head to head</p>
+        <h1><span>Tic Tac</span> <strong>Combat</strong></h1>
+      </header>
+
+      <section class="scoreboard" aria-label="Players and score">
+        <article class="player-card player-card--one" data-player-card="0">
+          <div class="fighter-badge" data-player-fighter="0" aria-hidden="true">🐉</div>
+          <div class="player-card__copy">
+            <span class="player-label">Player 1</span>
+            <strong data-player-name="0">Maya</strong>
+            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="0" aria-label="0 wins">0</span></span>
+          </div>
+          <span class="turn-badge" data-turn-badge="0">Your turn</span>
+        </article>
+
+        <div class="versus" aria-hidden="true">VS</div>
+
+        <article class="player-card player-card--two" data-player-card="1">
+          <div class="fighter-badge" data-player-fighter="1" aria-hidden="true">🦊</div>
+          <div class="player-card__copy">
+            <span class="player-label">Player 2</span>
+            <strong data-player-name="1">Leo</strong>
+            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="1" aria-label="0 wins">0</span></span>
+          </div>
+          <span class="turn-badge" data-turn-badge="1">Your turn</span>
+        </article>
+      </section>
+
+      <section class="battle-panel" aria-labelledby="game-status">
+        <div class="status-wrap" aria-live="polite" aria-atomic="true">
+          <p class="status-kicker" data-status-kicker>Round ready</p>
+          <h2 id="game-status" data-status><span data-current-fighter>🐉</span> Maya’s turn</h2>
+        </div>
+
+        <div class="board" data-board role="grid" aria-label="Four by four game board">
+          <button type="button" class="cell" data-cell="0" role="gridcell" aria-label="Row 1, column 1"></button>
+          <button type="button" class="cell" data-cell="1" role="gridcell" aria-label="Row 1, column 2"></button>
+          <button type="button" class="cell" data-cell="2" role="gridcell" aria-label="Row 1, column 3"></button>
+          <button type="button" class="cell" data-cell="3" role="gridcell" aria-label="Row 1, column 4"></button>
+          <button type="button" class="cell" data-cell="4" role="gridcell" aria-label="Row 2, column 1"></button>
+          <button type="button" class="cell" data-cell="5" role="gridcell" aria-label="Row 2, column 2"></button>
+          <button type="button" class="cell" data-cell="6" role="gridcell" aria-label="Row 2, column 3"></button>
+          <button type="button" class="cell" data-cell="7" role="gridcell" aria-label="Row 2, column 4"></button>
+          <button type="button" class="cell" data-cell="8" role="gridcell" aria-label="Row 3, column 1"></button>
+          <button type="button" class="cell" data-cell="9" role="gridcell" aria-label="Row 3, column 2"></button>
+          <button type="button" class="cell" data-cell="10" role="gridcell" aria-label="Row 3, column 3"></button>
+          <button type="button" class="cell" data-cell="11" role="gridcell" aria-label="Row 3, column 4"></button>
+          <button type="button" class="cell" data-cell="12" role="gridcell" aria-label="Row 4, column 1"></button>
+          <button type="button" class="cell" data-cell="13" role="gridcell" aria-label="Row 4, column 2"></button>
+          <button type="button" class="cell" data-cell="14" role="gridcell" aria-label="Row 4, column 3"></button>
+          <button type="button" class="cell" data-cell="15" role="gridcell" aria-label="Row 4, column 4"></button>
+          <svg class="win-connection" data-win-connection aria-hidden="true">
+            <line class="win-connection__glow" data-win-line-glow pathLength="1"></line>
+            <line class="win-connection__core" data-win-line pathLength="1"></line>
+            <g class="win-connection__nodes" data-win-nodes>
+              <circle></circle>
+              <circle></circle>
+              <circle></circle>
+              <circle></circle>
+            </g>
+          </svg>
+        </div>
+
+        <div class="actions">
+          <button class="action-button action-button--primary" type="button" data-new-round>
+            <span aria-hidden="true">↻</span> New round
+          </button>
+          <button class="action-button action-button--secondary" type="button" data-edit-players>
+            <span aria-hidden="true">✎</span> Fighters
+          </button>
+        </div>
+      </section>
+
+      <p class="rules-note"><span aria-hidden="true">✦</span> Take turns claiming squares. First fighter to connect four across, down, or diagonally wins.</p>
+    </main>
+
+    <dialog class="fighter-dialog" data-fighter-dialog aria-labelledby="fighter-dialog-title">
+      <form method="dialog" class="fighter-dialog__panel">
+        <div class="dialog-heading">
+          <div>
+            <p class="status-kicker">Choose your objects</p>
+            <h2 id="fighter-dialog-title">Select fighters</h2>
+          </div>
+          <button class="icon-button" type="submit" value="cancel" aria-label="Close player setup">×</button>
+        </div>
+
+        <div class="player-settings">
+          <fieldset data-player-settings="0">
+            <legend>Player 1</legend>
+            <label>
+              Fighter name
+              <input type="text" value="Maya" maxlength="14" autocomplete="off" data-name-input="0" />
+            </label>
+            <div class="fighter-options" data-fighter-options="0" role="group" aria-label="Player 1 fighter"></div>
+          </fieldset>
+
+          <fieldset data-player-settings="1">
+            <legend>Player 2</legend>
+            <label>
+              Fighter name
+              <input type="text" value="Leo" maxlength="14" autocomplete="off" data-name-input="1" />
+            </label>
+            <div class="fighter-options" data-fighter-options="1" role="group" aria-label="Player 2 fighter"></div>
+          </fieldset>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="text-button" type="button" data-reset-scores>Reset scores</button>
+          <button class="action-button action-button--primary" type="submit" value="save" data-save-players>Save fighters</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

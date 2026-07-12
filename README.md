@@ -1,0 +1,235 @@
+<div align="center">
+
+# ⚔️ TIC TAC COMBAT ⚔️
+
+### Four cells. Two fighters. One champion.
+
+A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad, or browser.
+
+<img src="docs/assets/gameplay.gif" alt="Animated Tic Tac Combat match ending with four connected dragon emoji" width="620">
+
+![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
+![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Tests](https://img.shields.io/badge/Automated_Tests-20_Passing-25c2a0?style=for-the-badge)
+![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
+
+</div>
+
+## ✨ What makes it Combat?
+
+- **4 × 4 arena** — connect four horizontally, vertically, or diagonally to win.
+- **Emoji fighters** — choose from dragons, foxes, rockets, aliens, pizza, crowns, and more.
+- **Three complete themes** — every arena has its own colors, shapes, effects, and personality.
+- **Theme-aware sound** — synth zaps in Neon, warm wooden taps in Cozy, and 8-bit blips in Arcade.
+- **Big finishing moves** — winning fighters are joined by an animated glowing connection.
+- **Impact effects** — every move lands with a ring, particle burst, animation, and sound.
+- **Persistent battles** — names, fighters, scores, theme, and sound preference survive page reloads.
+- **Made for touch** — responsive controls, safe-area support, and tested iPhone/iPad target sizes.
+- **No runtime dependencies** — the included server uses only Node.js.
+
+## 🎨 Choose your arena
+
+<table>
+  <tr>
+    <td align="center"><strong>⚡ Neon Arena</strong></td>
+    <td align="center"><strong>🧵 Cozy Tabletop</strong></td>
+    <td align="center"><strong>👾 Retro Arcade</strong></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/theme-neon.png" alt="Neon Arena theme" width="280"></td>
+    <td><img src="docs/assets/theme-cozy.png" alt="Cozy Tabletop theme" width="280"></td>
+    <td><img src="docs/assets/theme-arcade.png" alt="Retro Arcade theme" width="280"></td>
+  </tr>
+</table>
+
+Switch themes at any time—even in the middle of a round. Your selection is saved automatically.
+
+## 🚀 Quick start
+
+You need [Node.js 18 or newer](https://nodejs.org/) and a terminal. No package installation is required to play.
+
+```sh
+git clone https://github.com/regenerous/tictaccombat.git
+cd tictaccombat
+npm start
+```
+
+Open [http://localhost:8080](http://localhost:8080) on the computer running the game. To play on an iPhone or iPad, follow the local-network steps below.
+
+## 🪟 Windows
+
+### 1. Install the requirements
+
+Install [Node.js 18 or newer](https://nodejs.org/) and [Git for Windows](https://git-scm.com/download/win) if they are not already installed.
+
+### 2. Download and run
+
+Open **PowerShell** and run:
+
+```powershell
+git clone https://github.com/regenerous/tictaccombat.git
+cd tictaccombat
+npm start
+```
+
+Keep PowerShell open while playing. If Windows Firewall asks, allow Node.js on **Private networks**.
+
+### 3. Find the Windows computer's address
+
+```powershell
+ipconfig
+```
+
+Find **IPv4 Address** under the active Wi-Fi adapter. It will usually resemble `192.168.1.25` or `10.0.0.25`.
+
+## 🍎 macOS
+
+### 1. Install the requirements
+
+Install [Node.js 18 or newer](https://nodejs.org/) and Git. Git is included with Xcode Command Line Tools and can be installed by running `xcode-select --install` if necessary.
+
+### 2. Download and run
+
+Open **Terminal** and run:
+
+```sh
+git clone https://github.com/regenerous/tictaccombat.git
+cd tictaccombat
+npm start
+```
+
+Keep Terminal open while playing. If macOS asks whether Node may accept incoming connections, choose **Allow**.
+
+### 3. Find the Mac's Wi-Fi address
+
+```sh
+ipconfig getifaddr en0
+```
+
+If that prints nothing, open **System Settings → Wi-Fi → Details → TCP/IP** and find **IP address**.
+
+## 🐧 Linux
+
+### 1. Install the requirements
+
+Install Node.js 18 or newer and Git using your distribution's package manager or the official [Node.js downloads](https://nodejs.org/). Confirm the versions:
+
+```sh
+node --version
+git --version
+```
+
+### 2. Download and run
+
+```sh
+git clone https://github.com/regenerous/tictaccombat.git
+cd tictaccombat
+npm start
+```
+
+Keep the terminal open while playing. If a firewall is enabled, allow TCP port `8080`. For systems using UFW:
+
+```sh
+sudo ufw allow 8080/tcp
+```
+
+### 3. Find the Linux computer's address
+
+```sh
+hostname -I
+```
+
+Use the first private-network address shown, normally beginning with `192.168.` or `10.`.
+
+## 📱 Play on iPhone or iPad
+
+1. Connect the iPhone/iPad and host computer to the **same Wi-Fi network**.
+2. Start the game on the computer with `npm start`.
+3. Open Safari on the iPhone/iPad.
+4. Visit `http://COMPUTER-IP:8080`, replacing `COMPUTER-IP` with the address found above—for example, `http://192.168.1.25:8080`.
+5. Optional: tap **Share → Add to Home Screen** for an app-like launcher.
+
+> [!TIP]
+> Guest Wi-Fi networks often prevent devices from seeing one another. Use the main Wi-Fi network and temporarily disconnect VPNs if the page cannot be reached.
+
+## 🎮 How to play
+
+1. Tap **Fighters** to name both players and choose two different emoji.
+2. Select **Neon**, **Cozy**, or **Arcade** at the top.
+3. Take turns claiming empty squares.
+4. Connect four fighters across, down, or diagonally.
+5. Tap **New Round** for a rematch; the other player starts the next battle.
+
+Numeric win scores remain across rounds and browser reloads. Use **Fighters → Reset scores** to start a fresh tournament. The speaker button turns all effects on or off and remembers that preference.
+
+## 🔧 Configuration
+
+The server listens on every network interface at port `8080`. Set `PORT` before starting to use a different port.
+
+| Platform | Example |
+| --- | --- |
+| Windows PowerShell | `$env:PORT=3000; npm start` |
+| Windows Command Prompt | `set PORT=3000` then `npm start` |
+| macOS / Linux | `PORT=3000 npm start` |
+
+Use the selected port in the browser address, such as `http://192.168.1.25:3000`.
+
+## 🧪 Development and tests
+
+Install the development-only packages:
+
+```sh
+npm install
+```
+
+Run the game-rule and DOM interaction tests:
+
+```sh
+npm test
+```
+
+Run the Safari-compatible WebKit suite using emulated iPhone and iPad profiles:
+
+```sh
+npx playwright install webkit
+npm run test:e2e
+```
+
+The 20 automated checks cover every winning line, alternating turns, invalid moves, draws, player editing, numeric scores, move effects, animated win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
+
+## 🧱 Project map
+
+```text
+tictaccombat/
+├── docs/assets/          README screenshots and animated demo
+├── tests/
+│   ├── e2e/              iPhone and iPad WebKit tests
+│   ├── app-dom.test.js   Browser-DOM interaction tests
+│   └── game-logic.test.js
+├── index.html            Accessible application structure
+├── styles.css            Responsive layout, effects, and three themes
+├── game.js               UI, players, scoring, effects, and persistence
+├── game-logic.js         Framework-independent game rules
+├── theme-sounds.js       Web Audio sound design for every theme
+└── server.js             Dependency-free local-network server
+```
+
+The original design mockups live in the local `screenshots/` folder and are intentionally excluded from Git. The images above are captures of the finished application.
+
+## 🛟 Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| `node` or `npm` is not recognized | Install Node.js 18+ and reopen the terminal. |
+| Port 8080 is already in use | Choose another port using the examples above. |
+| The game works on the computer but not the phone | Confirm both devices use the same non-guest Wi-Fi, allow Node through the firewall, and disconnect VPNs. |
+| Sounds do not play immediately | Tap any board square; mobile browsers require a user interaction before starting audio. Check the speaker button too. |
+| Scores or settings should be cleared | Use **Fighters → Reset scores**, or clear the site's browser data for a complete reset. |
+
+---
+
+<div align="center">
+
+**Pick a fighter. Choose an arena. Connect four.**
+
+</div>
