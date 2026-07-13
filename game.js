@@ -1,4 +1,4 @@
-import { createRound, fireRandomBullet, playMove } from "./game-logic.js";
+import { activateJumble, createRound, fireRandomBullet, playMove } from "./game-logic.js";
 import { createSoundEngine } from "./theme-sounds.js";
 
 const STORAGE_KEY = "tic-tac-combat-settings-v1";
@@ -45,13 +45,16 @@ let settings = readSettings();
 let startingPlayer = 0;
 let round = createRound(startingPlayer);
 let draftFighters = settings.players.map((player) => player.fighter);
-let bulletAnimationActive = false;
+let powerAnimationActive = false;
 let statusTimer = null;
+let drawSheetVisible = false;
 
 const cells = [...document.querySelectorAll("[data-cell]")];
 const dialog = document.querySelector("[data-fighter-dialog]");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const boardElement = document.querySelector("[data-board]");
+const drawOverlay = document.querySelector("[data-draw-overlay]");
+const drawNextButton = document.querySelector("[data-draw-next]");
 const winConnection = document.querySelector("[data-win-connection]");
 const winLines = [document.querySelector("[data-win-line-glow]"), document.querySelector("[data-win-line]")];
 const winNodes = [...document.querySelectorAll("[data-win-nodes] circle")];
@@ -60,6 +63,15 @@ const sounds = createSoundEngine({
   isEnabled: () => settings.soundEnabled,
 });
 
+function syncStandaloneMode() {
+  const isStandalone = window.navigator.standalone === true
+    || window.matchMedia?.("(display-mode: standalone)").matches === true;
+  document.documentElement.classList.toggle("is-standalone", isStandalone);
+}
+
+syncStandaloneMode();
+window.addEventListener("pageshow", syncStandaloneMode);
+
 function saveSettings() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
@@ -67,6 +79,7 @@ function saveSettings() {
 function applyTheme(theme) {
   settings.theme = theme;
   document.body.dataset.theme = theme;
+  document.documentElement.dataset.theme = theme;
   themeColor.content = THEME_COLORS[theme];
   document.querySelectorAll("[data-theme-choice]").forEach((button) => {
     const selected = button.dataset.themeChoice === theme;
@@ -98,8 +111,8 @@ function renderPlayers() {
     const bulletCount = round.bullets[index];
     const bulletButton = document.querySelector(`[data-bullet-power="${index}"]`);
     bulletButton.hidden = bulletCount === 0;
-    bulletButton.disabled = bulletAnimationActive || round.isOver || !isTurn || bulletCount === 0;
-    bulletButton.classList.toggle("is-ready", isTurn && bulletCount > 0 && !bulletAnimationActive);
+    bulletButton.disabled = powerAnimationActive || round.isOver || !isTurn || bulletCount === 0;
+    bulletButton.classList.toggle("is-ready", isTurn && bulletCount > 0 && !powerAnimationActive);
     bulletButton.setAttribute(
       "aria-label",
       bulletCount === 0
@@ -107,7 +120,23 @@ function renderPlayers() {
         : `${player.name} has ${bulletCount} Random ${bulletCount === 1 ? "Bullet" : "Bullets"}. Fire now`,
     );
     document.querySelector(`[data-bullet-count="${index}"]`).textContent = String(bulletCount);
-    card.classList.toggle("has-bullet", bulletCount > 0);
+    const jumbleCount = round.jumbles[index];
+    const jumbleButton = document.querySelector(`[data-jumble-power="${index}"]`);
+    jumbleButton.hidden = jumbleCount === 0;
+    jumbleButton.disabled = powerAnimationActive || round.isOver || !isTurn || jumbleCount === 0;
+    jumbleButton.classList.toggle("is-ready", isTurn && jumbleCount > 0 && !powerAnimationActive);
+    jumbleButton.setAttribute(
+      "aria-label",
+      jumbleCount === 0
+        ? `${player.name} has no Jumbles`
+        : `${player.name} has ${jumbleCount} ${jumbleCount === 1 ? "Jumble" : "Jumbles"}. Activate now`,
+    );
+    document.querySelector(`[data-jumble-count="${index}"]`).textContent = String(jumbleCount);
+    const hasPowerUp = bulletCount > 0 || jumbleCount > 0;
+    card.classList.toggle("has-power-up", hasPowerUp);
+    const tray = document.querySelector(`[data-power-tray="${index}"]`);
+    tray.classList.toggle("has-power-up", hasPowerUp);
+    tray.setAttribute("aria-label", `${player.name}'s power-ups`);
     document.querySelector(`[data-turn-badge="${index}"]`).hidden = !isTurn;
   });
 }
@@ -118,7 +147,7 @@ function renderStatus() {
 
   if (round.winner !== null) {
     const winner = settings.players[round.winner];
-    kicker.textContent = "Four in a row!";
+    kicker.textContent = round.lastJumble?.bothPlayersWin ? "Double four • defender wins" : "Four in a row!";
     status.innerHTML = `<span>${winner.fighter}</span> ${escapeHtml(winner.name)} wins!`;
   } else if (round.isDraw) {
     kicker.textContent = "Board full";
@@ -138,7 +167,7 @@ function renderBoard() {
     cell.dataset.owner = owner === null ? "" : String(owner);
     cell.classList.toggle("is-filled", owner !== null);
     cell.classList.toggle("is-winning", isWinning);
-    cell.disabled = bulletAnimationActive || round.isOver || owner !== null;
+    cell.disabled = powerAnimationActive || round.isOver || owner !== null;
     cell.setAttribute(
       "aria-label",
       owner === null
@@ -149,6 +178,26 @@ function renderBoard() {
   renderWinConnection();
 }
 
+function renderDrawSheet() {
+  const shouldShow = round.isDraw;
+  if (shouldShow === drawSheetVisible) return;
+  drawSheetVisible = shouldShow;
+  document.body.classList.toggle("has-draw-sheet", shouldShow);
+
+  if (!shouldShow) {
+    drawOverlay.classList.remove("is-visible");
+    drawOverlay.hidden = true;
+    return;
+  }
+
+  drawOverlay.hidden = false;
+  window.requestAnimationFrame(() => {
+    if (!round.isDraw) return;
+    drawOverlay.classList.add("is-visible");
+    drawNextButton.focus({ preventScroll: true });
+  });
+}
+
 function clearStatusAnnouncement() {
   if (statusTimer !== null) {
     window.clearTimeout(statusTimer);
@@ -156,23 +205,52 @@ function clearStatusAnnouncement() {
   }
 }
 
-function showBulletPickup(playerIndex) {
-  const button = document.querySelector(`[data-bullet-power="${playerIndex}"]`);
-  button.classList.remove("is-collecting");
-  void button.offsetWidth;
-  button.classList.add("is-collecting");
-  sounds.playBulletPickup(playerIndex);
+async function showPowerUpPickup({ player, cell, type }) {
+  const isJumble = type === "jumble";
+  const button = document.querySelector(`[data-${isJumble ? "jumble" : "bullet"}-power="${player}"]`);
+  const sourceRect = cells[cell].getBoundingClientRect();
+  const targetRect = button.getBoundingClientRect();
+  const source = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 };
+  const center = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  const target = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
+  const icon = button.querySelector(isJumble ? ".jumble-icon" : ".random-bullet-icon").cloneNode(true);
+  if (!isJumble) icon.classList.add("is-flying");
+  const flight = document.createElement("span");
+  flight.className = `power-pickup-flight power-pickup-flight--${type}`;
+  flight.setAttribute("aria-hidden", "true");
+  flight.style.left = `${source.x}px`;
+  flight.style.top = `${source.y}px`;
+  flight.style.setProperty("--pickup-start-x", `${source.x}px`);
+  flight.style.setProperty("--pickup-start-y", `${source.y}px`);
+  flight.style.setProperty("--pickup-lift-y", `${source.y - 12}px`);
+  flight.style.setProperty("--pickup-center-x", `${center.x}px`);
+  flight.style.setProperty("--pickup-center-y", `${center.y}px`);
+  flight.style.setProperty("--pickup-target-x", `${target.x}px`);
+  flight.style.setProperty("--pickup-target-y", `${target.y}px`);
+  flight.append(icon);
+  document.body.append(flight);
 
-  if (round.winner === null && !round.isDraw) {
-    clearStatusAnnouncement();
-    document.querySelector("[data-status-kicker]").textContent = "Power-up found";
-    document.querySelector("[data-status]").innerHTML = "<span>⚡</span> Random Bullet!";
-    statusTimer = window.setTimeout(() => {
-      statusTimer = null;
-      button.classList.remove("is-collecting");
-      if (!bulletAnimationActive) renderStatus();
-    }, 1450);
-  }
+  clearStatusAnnouncement();
+  document.querySelector("[data-status-kicker]").textContent = "Power-up found";
+  document.querySelector("[data-status]").innerHTML = isJumble
+    ? "<span>🔀</span> Jumble!"
+    : "<span>⚡</span> Random Bullet!";
+  sounds.playBulletPickup(player);
+
+  const duration = prefersReducedMotion() ? 140 : 1180;
+  flight.style.setProperty("--pickup-duration", `${duration}ms`);
+  void flight.offsetWidth;
+  flight.classList.add("is-flying");
+  const pickupAnimation = waitForCssAnimation(flight, "power-pickup-reveal", duration + 500);
+  if (pickupAnimation) await pickupAnimation;
+
+  flight.remove();
+  button.classList.add("is-receiving");
+  window.setTimeout(() => button.classList.remove("is-receiving"), 560);
+  navigator.vibrate?.([18, 18, 32]);
+  powerAnimationActive = false;
+  boardElement.removeAttribute("aria-busy");
+  render();
 }
 
 function renderWinConnection() {
@@ -238,10 +316,11 @@ function render() {
   renderPlayers();
   renderStatus();
   renderBoard();
+  renderDrawSheet();
 }
 
 function startNewRound() {
-  if (bulletAnimationActive) return;
+  if (powerAnimationActive) return;
   clearStatusAnnouncement();
   startingPlayer = 1 - startingPlayer;
   round = createRound(startingPlayer);
@@ -252,15 +331,79 @@ function wait(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
+function waitForPaint() {
+  return new Promise((resolve) => {
+    const schedule = window.requestAnimationFrame?.bind(window)
+      ?? ((callback) => window.setTimeout(callback, 16));
+    schedule(() => resolve());
+  });
+}
+
+function prefersReducedMotion() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function playElementAnimation(element, keyframes, options) {
+  if (typeof element?.animate !== "function") return Promise.resolve();
+
+  try {
+    const animation = element.animate(keyframes, options);
+    const maximumWait = Number(options.duration || 0) + Number(options.delay || 0) + 500;
+    return new Promise((resolve) => {
+      let completed = false;
+      const finish = () => {
+        if (completed) return;
+        completed = true;
+        window.clearTimeout(timeout);
+        resolve();
+      };
+      const timeout = window.setTimeout(finish, maximumWait);
+
+      if (animation?.finished && typeof animation.finished.then === "function") {
+        animation.finished.then(finish, finish);
+      } else if (animation) {
+        animation.onfinish = finish;
+        animation.oncancel = finish;
+      } else {
+        finish();
+      }
+    });
+  } catch {
+    return Promise.resolve();
+  }
+}
+
+function waitForCssAnimation(element, animationName, maximumWait) {
+  if (document.styleSheets.length === 0) return null;
+
+  return new Promise((resolve) => {
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeout);
+      element.removeEventListener("animationend", handleAnimationEnd);
+      element.removeEventListener("animationcancel", handleAnimationEnd);
+      resolve();
+    };
+    const handleAnimationEnd = (event) => {
+      if (event.animationName === animationName) finish();
+    };
+    const timeout = window.setTimeout(finish, maximumWait);
+    element.addEventListener("animationend", handleAnimationEnd);
+    element.addEventListener("animationcancel", handleAnimationEnd);
+  });
+}
+
 async function launchRandomBullet(playerIndex) {
-  if (bulletAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
+  if (powerAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
 
   const sourceButton = document.querySelector(`[data-bullet-power="${playerIndex}"]`);
   const nextRound = fireRandomBullet(round);
   if (nextRound === round) return;
 
   clearStatusAnnouncement();
-  bulletAnimationActive = true;
+  powerAnimationActive = true;
   const targetIndex = nextRound.lastBullet.cell;
   const targetCell = cells[targetIndex];
   const sourceRect = sourceButton.getBoundingClientRect();
@@ -276,15 +419,16 @@ async function launchRandomBullet(playerIndex) {
 
   boardElement.setAttribute("aria-busy", "true");
   cells.forEach((cell) => { cell.disabled = true; });
-  document.querySelectorAll("[data-bullet-power]").forEach((button) => { button.disabled = true; });
+  document.querySelectorAll("[data-bullet-power], [data-jumble-power]").forEach((button) => { button.disabled = true; });
   document.querySelector("[data-status-kicker]").textContent = "Random Bullet fired";
   document.querySelector("[data-status]").innerHTML = `<span>⚡</span> ${escapeHtml(settings.players[playerIndex].name)} lets it fly!`;
   sounds.playBulletLaunch(playerIndex);
   round = nextRound;
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion();
   const duration = reducedMotion ? 120 : 720;
-  const flight = projectile.animate(
+  await playElementAnimation(
+    projectile,
     [
       { left: `${start.x}px`, top: `${start.y}px`, transform: "translate(-50%, -50%) scale(.48) rotate(0deg)" },
       { left: `${start.x + (target.x - start.x) * 0.52}px`, top: `${Math.min(start.y, target.y) - 65}px`, transform: "translate(-50%, -50%) scale(.9) rotate(24deg)", offset: 0.52 },
@@ -292,7 +436,6 @@ async function launchRandomBullet(playerIndex) {
     ],
     { duration, easing: "cubic-bezier(.2,.72,.22,1)", fill: "forwards" },
   );
-  await flight.finished.catch(() => {});
 
   const explosion = document.createElement("span");
   explosion.className = "random-bullet-explosion";
@@ -316,9 +459,138 @@ async function launchRandomBullet(playerIndex) {
   await wait(reducedMotion ? 120 : 620);
   explosion.remove();
   targetCell.classList.remove("is-bullet-hit");
-  bulletAnimationActive = false;
+  powerAnimationActive = false;
   boardElement.removeAttribute("aria-busy");
   render();
+}
+
+async function launchJumble(playerIndex) {
+  if (powerAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
+
+  const nextRound = activateJumble(round);
+  if (nextRound === round) return;
+
+  clearStatusAnnouncement();
+  powerAnimationActive = true;
+  round = nextRound;
+  renderPlayers();
+
+  const pieces = [];
+  let animationLayer = null;
+  let vortex = null;
+
+  try {
+    boardElement.setAttribute("aria-busy", "true");
+    boardElement.classList.add("is-jumbling");
+    cells.forEach((cell) => { cell.disabled = true; });
+    document.querySelectorAll("[data-bullet-power], [data-jumble-power]").forEach((button) => { button.disabled = true; });
+
+    const boardRect = boardElement.getBoundingClientRect();
+    const center = { x: boardRect.left + boardRect.width / 2, y: boardRect.top + boardRect.height / 2 };
+    animationLayer = document.createElement("div");
+    animationLayer.className = "jumble-animation-layer";
+    animationLayer.setAttribute("aria-hidden", "true");
+    document.body.append(animationLayer);
+    vortex = document.createElement("span");
+    vortex.className = "jumble-vortex";
+    vortex.setAttribute("aria-hidden", "true");
+    vortex.style.left = `${center.x}px`;
+    vortex.style.top = `${center.y}px`;
+    vortex.style.width = `${boardRect.width * 0.72}px`;
+    vortex.style.height = `${boardRect.height * 0.72}px`;
+    animationLayer.append(vortex);
+
+    nextRound.lastJumble.moves.forEach(({ owner, from, to }, index) => {
+      const sourceRect = cells[from].getBoundingClientRect();
+      const targetRect = cells[to].getBoundingClientRect();
+      const source = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 };
+      const target = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
+      const angle = (index / Math.max(1, nextRound.lastJumble.moves.length)) * Math.PI * 2;
+      const piece = document.createElement("span");
+      piece.className = "jumble-piece";
+      piece.setAttribute("aria-hidden", "true");
+      piece.textContent = settings.players[owner].fighter;
+      piece.style.left = `${source.x}px`;
+      piece.style.top = `${source.y}px`;
+      piece.style.width = `${sourceRect.width}px`;
+      piece.style.height = `${sourceRect.height}px`;
+      piece.style.fontSize = `${sourceRect.width * 0.62}px`;
+      piece.dataset.player = String(owner);
+      animationLayer.append(piece);
+      cells[from].classList.add("is-jumble-source");
+      pieces.push({ piece, source, target, angle, index });
+    });
+
+    document.querySelector("[data-status-kicker]").textContent = "Jumble activated";
+    document.querySelector("[data-status]").innerHTML = `<span>🔀</span> ${escapeHtml(settings.players[playerIndex].name)} shakes the arena!`;
+    sounds.playJumble?.(playerIndex);
+    navigator.vibrate?.([20, 25, 20, 25, 45]);
+
+    const reducedMotion = prefersReducedMotion();
+    const duration = reducedMotion ? 320 : 1650;
+    pieces.forEach(({ piece, source, target, angle, index }) => {
+      const orbitOne = {
+        x: center.x + Math.cos(angle + 1.2) * boardRect.width * 0.34,
+        y: center.y + Math.sin(angle + 1.2) * boardRect.height * 0.3,
+      };
+      const orbitTwo = {
+        x: center.x + Math.cos(angle + 3.75) * boardRect.width * 0.38,
+        y: center.y + Math.sin(angle + 3.75) * boardRect.height * 0.34,
+      };
+      const spin = index % 2 === 0 ? 520 : -500;
+      piece.style.setProperty("--jumble-source-x", `${source.x}px`);
+      piece.style.setProperty("--jumble-source-y", `${source.y}px`);
+      piece.style.setProperty("--jumble-lift-y", `${source.y - sourceRectLift(boardRect)}px`);
+      piece.style.setProperty("--jumble-orbit-one-x", `${orbitOne.x}px`);
+      piece.style.setProperty("--jumble-orbit-one-y", `${orbitOne.y}px`);
+      piece.style.setProperty("--jumble-orbit-two-x", `${orbitTwo.x}px`);
+      piece.style.setProperty("--jumble-orbit-two-y", `${orbitTwo.y}px`);
+      piece.style.setProperty("--jumble-target-x", `${target.x}px`);
+      piece.style.setProperty("--jumble-target-y", `${target.y}px`);
+      piece.style.setProperty("--jumble-target-hover-y", `${target.y - 20}px`);
+      piece.style.setProperty("--jumble-spin-05", `${spin * 0.05}deg`);
+      piece.style.setProperty("--jumble-spin-42", `${spin * 0.42}deg`);
+      piece.style.setProperty("--jumble-spin-76", `${spin * 0.76}deg`);
+      piece.style.setProperty("--jumble-spin-94", `${spin * 0.94}deg`);
+      piece.style.setProperty("--jumble-spin", `${spin}deg`);
+      piece.style.setProperty("--jumble-duration", `${duration}ms`);
+      piece.style.setProperty("--jumble-delay", `${reducedMotion ? 0 : index * 42}ms`);
+    });
+
+    await waitForPaint();
+    void animationLayer.offsetWidth;
+    const flights = pieces.map(({ piece, index }) => {
+      piece.classList.add("is-flying");
+      return waitForCssAnimation(
+        piece,
+        "jumble-piece-flight",
+        duration + (reducedMotion ? 0 : index * 42) + 500,
+      );
+    });
+    await Promise.all(flights);
+  } catch (error) {
+    console.error("Jumble animation failed; restoring game controls.", error);
+  } finally {
+    pieces.forEach(({ piece }) => piece.remove());
+    animationLayer?.remove();
+    cells.forEach((cell) => cell.classList.remove("is-jumble-source"));
+    boardElement.classList.remove("is-jumbling");
+    boardElement.removeAttribute("aria-busy");
+    powerAnimationActive = false;
+
+    if (round.winner !== null) {
+      settings.players[round.winner].score += 1;
+      saveSettings();
+    }
+    render();
+
+    if (round.winner !== null) sounds.playWin(round.winner);
+    else sounds.playJumbleLand?.();
+  }
+}
+
+function sourceRectLift(boardRect) {
+  return Math.max(18, boardRect.width * 0.065);
 }
 
 function chooseFighter(playerIndex, fighter) {
@@ -351,7 +623,7 @@ function renderFighterOptions() {
 }
 
 function openPlayerDialog() {
-  if (bulletAnimationActive) return;
+  if (powerAnimationActive) return;
   draftFighters = settings.players.map((player) => player.fighter);
   renderFighterOptions();
   dialog.showModal();
@@ -380,11 +652,14 @@ function escapeHtml(value) {
 
 cells.forEach((cell) => {
   cell.addEventListener("click", () => {
-    if (bulletAnimationActive) return;
+    if (powerAnimationActive) return;
     const previousRound = round;
     const movingPlayer = round.currentPlayer;
-    round = playMove(round, Number(cell.dataset.cell));
-    if (round !== previousRound) {
+    const nextRound = playMove(round, Number(cell.dataset.cell));
+    if (nextRound !== previousRound) {
+      const shouldAnimatePickup = Boolean(nextRound.lastPickup && typeof cell.animate === "function");
+      powerAnimationActive = shouldAnimatePickup;
+      round = nextRound;
       sounds.playMove(movingPlayer);
       if (round.winner !== null) {
         settings.players[round.winner].score += 1;
@@ -393,7 +668,10 @@ cells.forEach((cell) => {
       }
       render();
       showClaimEffect(cell, movingPlayer);
-      if (round.lastPickup) showBulletPickup(round.lastPickup.player);
+      if (round.lastPickup) {
+        if (shouldAnimatePickup) boardElement.setAttribute("aria-busy", "true");
+        showPowerUpPickup(round.lastPickup);
+      }
     }
   });
 });
@@ -403,9 +681,13 @@ document.querySelectorAll("[data-theme-choice]").forEach((button) => {
 });
 
 document.querySelector("[data-new-round]").addEventListener("click", startNewRound);
+drawNextButton.addEventListener("click", startNewRound);
 document.querySelector("[data-edit-players]").addEventListener("click", openPlayerDialog);
 document.querySelectorAll("[data-bullet-power]").forEach((button) => {
   button.addEventListener("click", () => launchRandomBullet(Number(button.dataset.bulletPower)));
+});
+document.querySelectorAll("[data-jumble-power]").forEach((button) => {
+  button.addEventListener("click", () => launchJumble(Number(button.dataset.jumblePower)));
 });
 document.querySelector("[data-sound-toggle]").addEventListener("click", () => {
   settings.soundEnabled = !settings.soundEnabled;

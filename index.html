@@ -2,18 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#080b21" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Tic Tac Combat" />
     <meta name="description" content="A touch-friendly four-in-a-row battle for two local players." />
     <title>Tic Tac Combat</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=ios-standalone-background-2" />
   </head>
   <body data-theme="neon">
-    <div class="background-effects" aria-hidden="true"></div>
-
     <main class="app-shell">
       <nav class="theme-picker" aria-label="Choose game theme">
         <span class="theme-picker__label">Arena style</span>
@@ -45,14 +43,21 @@
             <span class="player-label">Player 1</span>
             <div class="player-name-row">
               <strong data-player-name="0">Maya</strong>
-              <button class="random-bullet-power" type="button" data-bullet-power="0" aria-label="Maya has no Random Bullets" hidden disabled>
+            </div>
+            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="0" aria-label="0 wins">0</span></span>
+            <div class="power-up-tray" data-power-tray="0" aria-label="Maya's power-ups">
+              <span class="power-up-tray__label">Power ups</span>
+              <button class="power-up-button random-bullet-power" type="button" data-bullet-power="0" aria-label="Maya has no Random Bullets" hidden disabled>
                 <span class="random-bullet-icon" aria-hidden="true">
                   <i class="random-bullet-icon__trail"></i><i class="random-bullet-icon__body"><i class="random-bullet-icon__band"></i><i class="random-bullet-icon__eye random-bullet-icon__eye--one"></i><i class="random-bullet-icon__eye random-bullet-icon__eye--two"></i><i class="random-bullet-icon__mark">ϟ</i><i class="random-bullet-icon__glove random-bullet-icon__glove--top"></i><i class="random-bullet-icon__glove random-bullet-icon__glove--bottom"></i></i>
                 </span>
                 <span class="random-bullet-power__count" data-bullet-count="0">0</span>
               </button>
+              <button class="power-up-button jumble-power" type="button" data-jumble-power="0" aria-label="Maya has no Jumbles" hidden disabled>
+                <img class="jumble-icon" src="docs/assets/jumble-icon.png" alt="" aria-hidden="true" />
+                <span class="power-up-count" data-jumble-count="0">0</span>
+              </button>
             </div>
-            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="0" aria-label="0 wins">0</span></span>
           </div>
           <span class="turn-badge" data-turn-badge="0">Your turn</span>
         </article>
@@ -65,14 +70,21 @@
             <span class="player-label">Player 2</span>
             <div class="player-name-row">
               <strong data-player-name="1">Leo</strong>
-              <button class="random-bullet-power" type="button" data-bullet-power="1" aria-label="Leo has no Random Bullets" hidden disabled>
+            </div>
+            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="1" aria-label="0 wins">0</span></span>
+            <div class="power-up-tray" data-power-tray="1" aria-label="Leo's power-ups">
+              <span class="power-up-tray__label">Power ups</span>
+              <button class="power-up-button random-bullet-power" type="button" data-bullet-power="1" aria-label="Leo has no Random Bullets" hidden disabled>
                 <span class="random-bullet-icon" aria-hidden="true">
                   <i class="random-bullet-icon__trail"></i><i class="random-bullet-icon__body"><i class="random-bullet-icon__band"></i><i class="random-bullet-icon__eye random-bullet-icon__eye--one"></i><i class="random-bullet-icon__eye random-bullet-icon__eye--two"></i><i class="random-bullet-icon__mark">ϟ</i><i class="random-bullet-icon__glove random-bullet-icon__glove--top"></i><i class="random-bullet-icon__glove random-bullet-icon__glove--bottom"></i></i>
                 </span>
                 <span class="random-bullet-power__count" data-bullet-count="1">0</span>
               </button>
+              <button class="power-up-button jumble-power" type="button" data-jumble-power="1" aria-label="Leo has no Jumbles" hidden disabled>
+                <img class="jumble-icon" src="docs/assets/jumble-icon.png" alt="" aria-hidden="true" />
+                <span class="power-up-count" data-jumble-count="1">0</span>
+              </button>
             </div>
-            <span class="wins"><span class="wins__label">Wins</span><span class="score-count" data-player-score="1" aria-label="0 wins">0</span></span>
           </div>
           <span class="turn-badge" data-turn-badge="1">Your turn</span>
         </article>
@@ -113,6 +125,22 @@
           </svg>
         </div>
 
+        <div class="draw-overlay" data-draw-overlay hidden>
+          <section class="draw-sheet" data-draw-sheet role="dialog" aria-modal="true" aria-labelledby="draw-sheet-title" aria-describedby="draw-sheet-description">
+            <span class="draw-sheet__handle" aria-hidden="true"></span>
+            <div class="draw-sheet__emblem" aria-hidden="true">
+              <span>🤝</span>
+              <i></i><i></i><i></i><i></i>
+            </div>
+            <p class="draw-sheet__kicker">Round complete</p>
+            <h2 id="draw-sheet-title">It’s a draw</h2>
+            <p id="draw-sheet-description">Great match. Ready for another?</p>
+            <button class="draw-sheet__button" type="button" data-draw-next>
+              <span aria-hidden="true">↻</span> Next round
+            </button>
+          </section>
+        </div>
+
         <div class="actions">
           <button class="action-button action-button--primary" type="button" data-new-round>
             <span aria-hidden="true">↻</span> New round
@@ -123,7 +151,6 @@
         </div>
       </section>
 
-      <p class="rules-note"><span aria-hidden="true">✦</span> Take turns claiming squares. First fighter to connect four across, down, or diagonally wins.</p>
     </main>
 
     <dialog class="fighter-dialog" data-fighter-dialog aria-labelledby="fighter-dialog-title">
