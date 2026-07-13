@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  JUMBLE_COUNT,
   RANDOM_BULLET_COUNT,
   WINNING_LINES,
+  activateJumble,
   chooseRandomCells,
   createRound,
   findWinningLine,
@@ -18,7 +20,10 @@ test("creates an empty 4 by 4 round", () => {
   assert.equal(round.currentPlayer, 1);
   assert.equal(round.isOver, false);
   assert.equal(round.bulletCells.length, RANDOM_BULLET_COUNT);
+  assert.equal(round.jumbleCells.length, JUMBLE_COUNT);
+  assert.equal(new Set([...round.bulletCells, ...round.jumbleCells]).size, RANDOM_BULLET_COUNT + JUMBLE_COUNT);
   assert.deepEqual(round.bullets, [0, 0]);
+  assert.deepEqual(round.jumbles, [0, 0]);
 });
 
 test("hides three power-ups in unique random cells", () => {
@@ -28,12 +33,32 @@ test("hides three power-ups in unique random cells", () => {
   assert.ok(cells.every((cell) => cell >= 0 && cell < 16));
 });
 
+test("chooses every requested random destination even after the available pool shrinks", () => {
+  for (let count = 0; count <= 20; count += 1) {
+    const cells = chooseRandomCells(count, () => 0);
+    assert.equal(cells.length, Math.min(count, 16), `wrong destination count for ${count} requested cells`);
+    assert.equal(new Set(cells).size, cells.length);
+    assert.ok(cells.every((cell) => Number.isInteger(cell) && cell >= 0 && cell < 16));
+  }
+});
+
 test("awards and removes a hidden Random Bullet when its cell is claimed", () => {
   const round = createRound(0, () => 0);
   const result = playMove(round, 1);
   assert.deepEqual(result.bullets, [1, 0]);
   assert.deepEqual(result.bulletCells, [0, 2]);
-  assert.deepEqual(result.lastPickup, { player: 0, cell: 1 });
+  assert.deepEqual(result.lastPickup, { player: 0, cell: 1, type: "bullet" });
+});
+
+test("hides exactly one Jumble away from the Random Bullets and awards it on selection", () => {
+  const round = createRound(0, () => 0);
+  assert.deepEqual(round.bulletCells, [0, 1, 2]);
+  assert.deepEqual(round.jumbleCells, [3]);
+
+  const result = playMove(round, 3);
+  assert.deepEqual(result.jumbles, [1, 0]);
+  assert.deepEqual(result.jumbleCells, []);
+  assert.deepEqual(result.lastPickup, { player: 0, cell: 3, type: "jumble" });
 });
 
 test("alternates players after valid moves", () => {
@@ -105,4 +130,72 @@ test("cannot fire without inventory or after a round ends", () => {
   assert.equal(fireRandomBullet(round), round);
   const ended = { ...round, bullets: [1, 0], isOver: true };
   assert.equal(fireRandomBullet(ended), ended);
+});
+
+function randomForDestinations(destinations) {
+  const available = Array.from({ length: 16 }, (_, index) => index);
+  const values = destinations.map((destination) => {
+    const poolIndex = available.indexOf(destination);
+    available.splice(poolIndex, 1);
+    return (poolIndex + 0.01) / (available.length + 1);
+  });
+  let index = 0;
+  return () => values[index++];
+}
+
+test("Jumble moves every piece to random board destinations and preserves the turn", () => {
+  const round = createRound(0, () => 0);
+  round.board = [0, 1, null, null, 0, null, 1, null, null, null, null, null, null, null, null, null];
+  round.jumbles = [1, 0];
+  const result = activateJumble(round, randomForDestinations([15, 14, 13, 12]));
+
+  assert.deepEqual(result.board.slice(12), [1, 0, 1, 0]);
+  assert.equal(result.board.filter((cell) => cell !== null).length, 4);
+  assert.equal(result.currentPlayer, 0);
+  assert.deepEqual(result.jumbles, [0, 0]);
+  assert.deepEqual(result.lastJumble.moves.map(({ from, to }) => [from, to]), [[0, 15], [1, 14], [4, 13], [6, 12]]);
+});
+
+test("Jumble preserves and animates every piece on crowded boards", () => {
+  for (const pieceCount of [9, 12, 16]) {
+    const round = createRound(0, () => 0);
+    round.board = Array.from({ length: 16 }, (_, index) => index < pieceCount ? index % 2 : null);
+    round.jumbles = [1, 0];
+    const result = activateJumble(round, () => 0);
+
+    assert.equal(result.lastJumble.moves.length, pieceCount);
+    assert.equal(result.board.filter((cell) => cell !== null).length, pieceCount);
+    assert.equal(new Set(result.lastJumble.moves.map(({ to }) => to)).size, pieceCount);
+    assert.ok(result.lastJumble.moves.every(({ to }) => Number.isInteger(to) && to >= 0 && to < 16));
+  }
+});
+
+test("Jumble awards a created four to its owner", () => {
+  const round = createRound(0, () => 0);
+  round.board = [0, 0, 0, null, 0, null, null, null, null, null, null, null, null, null, null, null];
+  round.jumbles = [1, 0];
+  const result = activateJumble(round, randomForDestinations([0, 1, 2, 3]));
+
+  assert.equal(result.winner, 0);
+  assert.deepEqual(result.winningLine, [0, 1, 2, 3]);
+  assert.equal(result.isOver, true);
+});
+
+test("when a Jumble creates four for both players, the non-activating player wins", () => {
+  const round = createRound(0, () => 0);
+  round.board = [0, 0, 0, 1, 0, 1, 1, 1, null, null, null, null, null, null, null, null];
+  round.jumbles = [1, 0];
+  const result = activateJumble(round, randomForDestinations([0, 1, 2, 4, 3, 5, 6, 7]));
+
+  assert.equal(result.lastJumble.bothPlayersWin, true);
+  assert.equal(result.winner, 1);
+  assert.deepEqual(result.winningLine, [4, 5, 6, 7]);
+  assert.equal(result.isOver, true);
+});
+
+test("cannot activate Jumble without inventory or after a round ends", () => {
+  const round = createRound();
+  assert.equal(activateJumble(round), round);
+  const ended = { ...round, jumbles: [1, 0], isOver: true };
+  assert.equal(activateJumble(ended), ended);
 });

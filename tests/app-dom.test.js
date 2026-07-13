@@ -41,6 +41,7 @@ test("changes themes and persists the selection", async () => {
   document.querySelector('[data-theme-choice="cozy"]').click();
 
   assert.equal(document.body.dataset.theme, "cozy");
+  assert.equal(document.documentElement.dataset.theme, "cozy");
   assert.equal(document.querySelector('[data-theme-choice="cozy"]').getAttribute("aria-pressed"), "true");
   assert.equal(JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).theme, "cozy");
   dom.window.close();
@@ -71,5 +72,43 @@ test("opens fighter setup and resets the board after saving changes", async () =
   assert.equal(document.querySelector('[data-player-name="0"]').textContent, "Avery");
   assert.equal(document.querySelector('[data-player-fighter="0"]').textContent, "🚀");
   assert.ok([...document.querySelectorAll("[data-cell]")].every((cell) => cell.textContent === ""));
+  dom.window.close();
+});
+
+test("consumes Jumble once and restores controls when animations are unavailable", async () => {
+  const originalRandom = Math.random;
+  Math.random = () => 0;
+  const dom = await loadApp();
+  const cells = [...document.querySelectorAll("[data-cell]")];
+
+  cells[4].click();
+  cells[3].click();
+  cells[5].click();
+  const jumble = document.querySelector('[data-jumble-power="1"]');
+  assert.equal(jumble.hidden, false);
+  jumble.click();
+  Math.random = originalRandom;
+
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(jumble.hidden, true);
+  assert.equal(document.querySelector("[data-board]").hasAttribute("aria-busy"), false);
+  assert.ok(cells.some((cell) => !cell.disabled));
+  dom.window.close();
+});
+
+test("shows a prominent draw sheet and starts the next round from it", async () => {
+  const dom = await loadApp();
+  const cells = [...document.querySelectorAll("[data-cell]")];
+  [0, 2, 1, 3, 6, 4, 7, 5, 8, 10, 9, 11, 14, 12, 15, 13].forEach((index) => cells[index].click());
+
+  const overlay = document.querySelector("[data-draw-overlay]");
+  assert.equal(overlay.hidden, false);
+  assert.match(document.querySelector("[data-draw-sheet]").textContent, /It’s a draw/i);
+  assert.match(document.querySelector("[data-draw-sheet]").textContent, /Great match\. Ready for another\?/);
+
+  document.querySelector("[data-draw-next]").click();
+  assert.equal(overlay.hidden, true);
+  assert.ok(cells.every((cell) => cell.textContent === ""));
+  assert.match(document.querySelector("[data-status]").textContent, /Leo’s turn/);
   dom.window.close();
 });

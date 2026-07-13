@@ -140,5 +140,32 @@ export function createSoundEngine({ getTheme, isEnabled }) {
     }
   }
 
-  return { playMove, playWin, playBulletPickup, playBulletLaunch, playBulletExplosion };
+  function playJumble(player) {
+    const theme = getTheme();
+    const wave = theme === "arcade" ? "square" : theme === "cozy" ? "triangle" : "sawtooth";
+    const volume = theme === "arcade" ? 0.035 : 0.05;
+    [180, 270, 405, 610, 920].forEach((frequency, index) => {
+      tone({
+        frequency: frequency * (player === 0 ? 1 : 1.08),
+        endFrequency: frequency * 1.8,
+        delay: index * 0.095,
+        duration: 0.46,
+        type: wave,
+        volume,
+      });
+    });
+    [980, 760, 540, 360].forEach((frequency, index) => {
+      tone({ frequency, endFrequency: frequency * 0.72, delay: 0.58 + index * 0.11, duration: 0.38, type: "sine", volume: 0.045 });
+    });
+  }
+
+  function playJumbleLand() {
+    const theme = getTheme();
+    if (theme === "cozy") woodClick();
+    [392, 523, 659].forEach((frequency, index) => {
+      tone({ frequency, delay: index * 0.06, duration: 0.22, type: theme === "arcade" ? "square" : "triangle", volume: 0.045 });
+    });
+  }
+
+  return { playMove, playWin, playBulletPickup, playBulletLaunch, playBulletExplosion, playJumble, playJumbleLand };
 }

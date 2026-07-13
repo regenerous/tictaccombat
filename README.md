@@ -10,7 +10,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Tests](https://img.shields.io/badge/Automated_Tests-26_Passing-25c2a0?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Automated_Tests-43_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 
 </div>
@@ -23,7 +23,9 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 - **Theme-aware sound** — synth zaps in Neon, warm wooden taps in Cozy, and 8-bit blips in Arcade.
 - **Big finishing moves** — winning fighters are joined by an animated glowing connection.
 - **Impact effects** — every move lands with a ring, particle burst, animation, and sound.
+- **Clear draw flow** — a themed bottom sheet celebrates a tied round and offers an immediate rematch.
 - **Random Bullet power-ups** — discover hidden ammunition, then launch it at a completely unpredictable square.
+- **Jumble power-up** — unleash a full-arena vortex that sends every fighter to a new random square.
 - **Persistent battles** — names, fighters, scores, theme, and sound preference survive page reloads.
 - **Made for touch** — responsive controls, safe-area support, and tested iPhone/iPad target sizes.
 - **No runtime dependencies** — the included server uses only Node.js.
@@ -158,7 +160,7 @@ Use the first private-network address shown, normally beginning with `192.168.` 
 1. Tap **Fighters** to name both players and choose two different emoji.
 2. Select **Neon**, **Cozy**, or **Arcade** at the top.
 3. Take turns claiming empty squares.
-4. If a Random Bullet appears beside your name, tap it during your turn to fire.
+4. If a power-up appears in the tray beneath your name, tap it during your turn to activate it.
 5. Connect four fighters across, down, or diagonally.
 6. Tap **New Round** for a rematch; the other player starts the next battle.
 
@@ -173,6 +175,15 @@ Numeric win scores remain across rounds and browser reloads. Use **Fighters → 
 - The target may be empty, belong to the opponent, or contain your own fighter.
 - The impact removes whichever fighter occupies the target; hidden power-ups are not destroyed.
 - Each launch consumes one bullet but **does not end the player's turn**, so they may still claim a square afterward.
+
+### 🔀 Jumble rules
+
+- Every new round secretly places exactly **one** Jumble in a grid cell that does not contain a Random Bullet.
+- Claiming that cell sends the Jumble icon through the center of the arena and into the player's power-up tray.
+- Activating Jumble lifts every fighter off the board, flies them around the arena, and lands them in random grid cells.
+- Jumble preserves the number of fighters belonging to each player and **does not end the activating player's turn**.
+- If the new layout connects four for one player, that player wins immediately.
+- If the new layout connects four for both players, the player who **did not** activate Jumble wins.
 
 ## 🔧 Configuration
 
@@ -207,7 +218,7 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
-The 26 automated checks cover every winning line, alternating turns, invalid moves, draws, hidden power-up placement, pickup inventory, own/enemy/empty Random Bullet targets, player editing, numeric scores, move effects, animated win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
+The 43 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, animated power-ups and win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
 
 ## 🧱 Project map
 
