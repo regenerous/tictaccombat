@@ -10,7 +10,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Tests](https://img.shields.io/badge/Automated_Tests-20_Passing-25c2a0?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Automated_Tests-26_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 
 </div>
@@ -23,6 +23,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 - **Theme-aware sound** — synth zaps in Neon, warm wooden taps in Cozy, and 8-bit blips in Arcade.
 - **Big finishing moves** — winning fighters are joined by an animated glowing connection.
 - **Impact effects** — every move lands with a ring, particle burst, animation, and sound.
+- **Random Bullet power-ups** — discover hidden ammunition, then launch it at a completely unpredictable square.
 - **Persistent battles** — names, fighters, scores, theme, and sound preference survive page reloads.
 - **Made for touch** — responsive controls, safe-area support, and tested iPhone/iPad target sizes.
 - **No runtime dependencies** — the included server uses only Node.js.
@@ -157,10 +158,21 @@ Use the first private-network address shown, normally beginning with `192.168.` 
 1. Tap **Fighters** to name both players and choose two different emoji.
 2. Select **Neon**, **Cozy**, or **Arcade** at the top.
 3. Take turns claiming empty squares.
-4. Connect four fighters across, down, or diagonally.
-5. Tap **New Round** for a rematch; the other player starts the next battle.
+4. If a Random Bullet appears beside your name, tap it during your turn to fire.
+5. Connect four fighters across, down, or diagonally.
+6. Tap **New Round** for a rematch; the other player starts the next battle.
 
 Numeric win scores remain across rounds and browser reloads. Use **Fighters → Reset scores** to start a fresh tournament. The speaker button turns all effects on or off and remembers that preference.
+
+### 💥 Random Bullet rules
+
+- Every new round secretly places **three** Random Bullets in three unique grid cells.
+- Claiming one of those cells reveals the power-up beside that player's name with a bright pickup animation.
+- Collected bullets stack, and the inventory badge shows how many are available.
+- Tap the bullet during your turn to launch it at one of all 16 cells, selected completely at random.
+- The target may be empty, belong to the opponent, or contain your own fighter.
+- The impact removes whichever fighter occupies the target; hidden power-ups are not destroyed.
+- Each launch consumes one bullet but **does not end the player's turn**, so they may still claim a square afterward.
 
 ## 🔧 Configuration
 
@@ -195,7 +207,7 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
-The 20 automated checks cover every winning line, alternating turns, invalid moves, draws, player editing, numeric scores, move effects, animated win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
+The 26 automated checks cover every winning line, alternating turns, invalid moves, draws, hidden power-up placement, pickup inventory, own/enemy/empty Random Bullet targets, player editing, numeric scores, move effects, animated win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
 
 ## 🧱 Project map
 
@@ -209,7 +221,7 @@ tictaccombat/
 ├── index.html            Accessible application structure
 ├── styles.css            Responsive layout, effects, and three themes
 ├── game.js               UI, players, scoring, effects, and persistence
-├── game-logic.js         Framework-independent game rules
+├── game-logic.js         Game rules, hidden pickups, and random targeting
 ├── theme-sounds.js       Web Audio sound design for every theme
 └── server.js             Dependency-free local-network server
 ```

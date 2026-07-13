@@ -1,4 +1,4 @@
-import { createRound, playMove } from "./game-logic.js";
+import { createRound, fireRandomBullet, playMove } from "./game-logic.js";
 import { createSoundEngine } from "./theme-sounds.js";
 
 const STORAGE_KEY = "tic-tac-combat-settings-v1";
@@ -45,6 +45,8 @@ let settings = readSettings();
 let startingPlayer = 0;
 let round = createRound(startingPlayer);
 let draftFighters = settings.players.map((player) => player.fighter);
+let bulletAnimationActive = false;
+let statusTimer = null;
 
 const cells = [...document.querySelectorAll("[data-cell]")];
 const dialog = document.querySelector("[data-fighter-dialog]");
@@ -93,6 +95,19 @@ function renderPlayers() {
     const card = document.querySelector(`[data-player-card="${index}"]`);
     const isTurn = !round.isOver && round.currentPlayer === index;
     card.classList.toggle("is-current", isTurn);
+    const bulletCount = round.bullets[index];
+    const bulletButton = document.querySelector(`[data-bullet-power="${index}"]`);
+    bulletButton.hidden = bulletCount === 0;
+    bulletButton.disabled = bulletAnimationActive || round.isOver || !isTurn || bulletCount === 0;
+    bulletButton.classList.toggle("is-ready", isTurn && bulletCount > 0 && !bulletAnimationActive);
+    bulletButton.setAttribute(
+      "aria-label",
+      bulletCount === 0
+        ? `${player.name} has no Random Bullets`
+        : `${player.name} has ${bulletCount} Random ${bulletCount === 1 ? "Bullet" : "Bullets"}. Fire now`,
+    );
+    document.querySelector(`[data-bullet-count="${index}"]`).textContent = String(bulletCount);
+    card.classList.toggle("has-bullet", bulletCount > 0);
     document.querySelector(`[data-turn-badge="${index}"]`).hidden = !isTurn;
   });
 }
@@ -123,7 +138,7 @@ function renderBoard() {
     cell.dataset.owner = owner === null ? "" : String(owner);
     cell.classList.toggle("is-filled", owner !== null);
     cell.classList.toggle("is-winning", isWinning);
-    cell.disabled = round.isOver || owner !== null;
+    cell.disabled = bulletAnimationActive || round.isOver || owner !== null;
     cell.setAttribute(
       "aria-label",
       owner === null
@@ -132,6 +147,32 @@ function renderBoard() {
     );
   });
   renderWinConnection();
+}
+
+function clearStatusAnnouncement() {
+  if (statusTimer !== null) {
+    window.clearTimeout(statusTimer);
+    statusTimer = null;
+  }
+}
+
+function showBulletPickup(playerIndex) {
+  const button = document.querySelector(`[data-bullet-power="${playerIndex}"]`);
+  button.classList.remove("is-collecting");
+  void button.offsetWidth;
+  button.classList.add("is-collecting");
+  sounds.playBulletPickup(playerIndex);
+
+  if (round.winner === null && !round.isDraw) {
+    clearStatusAnnouncement();
+    document.querySelector("[data-status-kicker]").textContent = "Power-up found";
+    document.querySelector("[data-status]").innerHTML = "<span>⚡</span> Random Bullet!";
+    statusTimer = window.setTimeout(() => {
+      statusTimer = null;
+      button.classList.remove("is-collecting");
+      if (!bulletAnimationActive) renderStatus();
+    }, 1450);
+  }
 }
 
 function renderWinConnection() {
@@ -200,8 +241,83 @@ function render() {
 }
 
 function startNewRound() {
+  if (bulletAnimationActive) return;
+  clearStatusAnnouncement();
   startingPlayer = 1 - startingPlayer;
   round = createRound(startingPlayer);
+  render();
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+async function launchRandomBullet(playerIndex) {
+  if (bulletAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
+
+  const sourceButton = document.querySelector(`[data-bullet-power="${playerIndex}"]`);
+  const nextRound = fireRandomBullet(round);
+  if (nextRound === round) return;
+
+  clearStatusAnnouncement();
+  bulletAnimationActive = true;
+  const targetIndex = nextRound.lastBullet.cell;
+  const targetCell = cells[targetIndex];
+  const sourceRect = sourceButton.getBoundingClientRect();
+  const targetRect = targetCell.getBoundingClientRect();
+  const start = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 };
+  const target = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
+  const projectile = sourceButton.querySelector(".random-bullet-icon").cloneNode(true);
+  projectile.classList.add("random-bullet-projectile", "is-flying");
+  projectile.dataset.player = String(playerIndex);
+  projectile.style.left = `${start.x}px`;
+  projectile.style.top = `${start.y}px`;
+  document.body.append(projectile);
+
+  boardElement.setAttribute("aria-busy", "true");
+  cells.forEach((cell) => { cell.disabled = true; });
+  document.querySelectorAll("[data-bullet-power]").forEach((button) => { button.disabled = true; });
+  document.querySelector("[data-status-kicker]").textContent = "Random Bullet fired";
+  document.querySelector("[data-status]").innerHTML = `<span>⚡</span> ${escapeHtml(settings.players[playerIndex].name)} lets it fly!`;
+  sounds.playBulletLaunch(playerIndex);
+  round = nextRound;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reducedMotion ? 120 : 720;
+  const flight = projectile.animate(
+    [
+      { left: `${start.x}px`, top: `${start.y}px`, transform: "translate(-50%, -50%) scale(.48) rotate(0deg)" },
+      { left: `${start.x + (target.x - start.x) * 0.52}px`, top: `${Math.min(start.y, target.y) - 65}px`, transform: "translate(-50%, -50%) scale(.9) rotate(24deg)", offset: 0.52 },
+      { left: `${target.x}px`, top: `${target.y}px`, transform: "translate(-50%, -50%) scale(.68) rotate(68deg)" },
+    ],
+    { duration, easing: "cubic-bezier(.2,.72,.22,1)", fill: "forwards" },
+  );
+  await flight.finished.catch(() => {});
+
+  const explosion = document.createElement("span");
+  explosion.className = "random-bullet-explosion";
+  explosion.setAttribute("aria-hidden", "true");
+  explosion.style.left = `${target.x}px`;
+  explosion.style.top = `${target.y}px`;
+  document.body.append(explosion);
+  projectile.remove();
+  targetCell.textContent = "";
+  targetCell.dataset.owner = "";
+  targetCell.classList.remove("is-filled");
+  targetCell.classList.add("is-bullet-hit");
+  sounds.playBulletExplosion(nextRound.lastBullet.removedPlayer);
+  navigator.vibrate?.([35, 20, 55]);
+
+  document.querySelector("[data-status-kicker]").textContent = "Random target hit";
+  document.querySelector("[data-status]").innerHTML = nextRound.lastBullet.removedPlayer === null
+    ? "<span>💥</span> Empty square—kaboom!"
+    : `<span>💥</span> ${escapeHtml(settings.players[nextRound.lastBullet.removedPlayer].name)}’s fighter was blasted!`;
+
+  await wait(reducedMotion ? 120 : 620);
+  explosion.remove();
+  targetCell.classList.remove("is-bullet-hit");
+  bulletAnimationActive = false;
+  boardElement.removeAttribute("aria-busy");
   render();
 }
 
@@ -235,12 +351,14 @@ function renderFighterOptions() {
 }
 
 function openPlayerDialog() {
+  if (bulletAnimationActive) return;
   draftFighters = settings.players.map((player) => player.fighter);
   renderFighterOptions();
   dialog.showModal();
 }
 
 function savePlayers() {
+  clearStatusAnnouncement();
   settings.players = settings.players.map((player, index) => {
     const value = document.querySelector(`[data-name-input="${index}"]`).value.trim();
     return { ...player, name: value || `Player ${index + 1}`, fighter: draftFighters[index] };
@@ -262,6 +380,7 @@ function escapeHtml(value) {
 
 cells.forEach((cell) => {
   cell.addEventListener("click", () => {
+    if (bulletAnimationActive) return;
     const previousRound = round;
     const movingPlayer = round.currentPlayer;
     round = playMove(round, Number(cell.dataset.cell));
@@ -274,6 +393,7 @@ cells.forEach((cell) => {
       }
       render();
       showClaimEffect(cell, movingPlayer);
+      if (round.lastPickup) showBulletPickup(round.lastPickup.player);
     }
   });
 });
@@ -284,6 +404,9 @@ document.querySelectorAll("[data-theme-choice]").forEach((button) => {
 
 document.querySelector("[data-new-round]").addEventListener("click", startNewRound);
 document.querySelector("[data-edit-players]").addEventListener("click", openPlayerDialog);
+document.querySelectorAll("[data-bullet-power]").forEach((button) => {
+  button.addEventListener("click", () => launchRandomBullet(Number(button.dataset.bulletPower)));
+});
 document.querySelector("[data-sound-toggle]").addEventListener("click", () => {
   settings.soundEnabled = !settings.soundEnabled;
   saveSettings();

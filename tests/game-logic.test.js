@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { WINNING_LINES, createRound, findWinningLine, playMove } from "../game-logic.js";
+import {
+  RANDOM_BULLET_COUNT,
+  WINNING_LINES,
+  chooseRandomCells,
+  createRound,
+  findWinningLine,
+  fireRandomBullet,
+  playMove,
+} from "../game-logic.js";
 
 test("creates an empty 4 by 4 round", () => {
   const round = createRound(1);
@@ -9,6 +17,23 @@ test("creates an empty 4 by 4 round", () => {
   assert.ok(round.board.every((cell) => cell === null));
   assert.equal(round.currentPlayer, 1);
   assert.equal(round.isOver, false);
+  assert.equal(round.bulletCells.length, RANDOM_BULLET_COUNT);
+  assert.deepEqual(round.bullets, [0, 0]);
+});
+
+test("hides three power-ups in unique random cells", () => {
+  assert.deepEqual(chooseRandomCells(3, () => 0), [0, 1, 2]);
+  const cells = chooseRandomCells(3, () => 0.999999);
+  assert.equal(new Set(cells).size, 3);
+  assert.ok(cells.every((cell) => cell >= 0 && cell < 16));
+});
+
+test("awards and removes a hidden Random Bullet when its cell is claimed", () => {
+  const round = createRound(0, () => 0);
+  const result = playMove(round, 1);
+  assert.deepEqual(result.bullets, [1, 0]);
+  assert.deepEqual(result.bulletCells, [0, 2]);
+  assert.deepEqual(result.lastPickup, { player: 0, cell: 1 });
 });
 
 test("alternates players after valid moves", () => {
@@ -54,4 +79,30 @@ test("recognizes a full board with no winner as a draw", () => {
   assert.equal(result.winner, null);
   assert.equal(result.isDraw, true);
   assert.equal(result.isOver, true);
+});
+
+test("Random Bullet can clear an own, enemy, or empty square without ending the turn", () => {
+  for (const { cell, occupant } of [
+    { cell: 0, occupant: 0 },
+    { cell: 5, occupant: 1 },
+    { cell: 15, occupant: null },
+  ]) {
+    const round = createRound(0, () => 0);
+    round.board[cell] = occupant;
+    round.bullets = [1, 0];
+    const result = fireRandomBullet(round, () => (cell + 0.01) / 16);
+    assert.equal(result.board[cell], null);
+    assert.deepEqual(result.bullets, [0, 0]);
+    assert.equal(result.currentPlayer, 0);
+    assert.equal(result.isOver, false);
+    assert.deepEqual(result.lastBullet, { player: 0, cell, removedPlayer: occupant });
+    assert.deepEqual(result.bulletCells, round.bulletCells);
+  }
+});
+
+test("cannot fire without inventory or after a round ends", () => {
+  const round = createRound();
+  assert.equal(fireRandomBullet(round), round);
+  const ended = { ...round, bullets: [1, 0], isOver: true };
+  assert.equal(fireRandomBullet(ended), ended);
 });

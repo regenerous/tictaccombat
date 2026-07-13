@@ -53,6 +53,41 @@ test("toggles and remembers sound preferences", async ({ page }) => {
   await expect(soundToggle).toHaveAttribute("aria-pressed", "false");
 });
 
+test("collects, stores, fires, and consumes a Random Bullet without ending the turn", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await page.reload();
+
+  const cells = page.locator("[data-cell]");
+  const bullet = page.locator('[data-bullet-power="0"]');
+  await expect(bullet).toBeHidden();
+
+  await cells.nth(0).click();
+  await expect(bullet).toBeVisible();
+  await expect(page.locator('[data-bullet-count="0"]')).toHaveText("1");
+  await expect(page.locator("[data-status]")).toContainText("Random Bullet");
+  await expect(bullet).not.toHaveClass(/is-collecting/);
+
+  const bulletBox = await bullet.boundingBox();
+  expect(bulletBox.width).toBeGreaterThanOrEqual(44);
+  expect(bulletBox.height).toBeGreaterThanOrEqual(44);
+  const nameIsClipped = await page.locator('[data-player-name="0"]').evaluate(
+    (name) => name.scrollWidth > name.clientWidth,
+  );
+  expect(nameIsClipped).toBe(false);
+
+  await cells.nth(4).click();
+  await expect(bullet).toBeEnabled();
+  await bullet.click();
+  await expect(page.locator(".random-bullet-projectile")).toBeVisible();
+  await expect(page.locator(".random-bullet-explosion")).toBeVisible();
+  await expect(bullet).toBeHidden({ timeout: 3000 });
+  await expect(cells.nth(0)).toBeEmpty();
+  await expect(page.locator('[data-player-card="0"]')).toHaveClass(/is-current/);
+  await expect(page.locator("[data-status]")).toContainText("Maya’s turn");
+});
+
 test("edits player names and lets each player choose a distinct fighter", async ({ page }) => {
   await page.locator("[data-edit-players]").click();
   await page.locator('[data-name-input="0"]').fill("Avery");
