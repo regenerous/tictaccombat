@@ -90,5 +90,55 @@ export function createSoundEngine({ getTheme, isEnabled }) {
     }
   }
 
-  return { playMove, playWin };
+  function playBulletPickup(player) {
+    const theme = getTheme();
+    if (theme === "cozy") {
+      woodClick();
+      [523, 659, 880].forEach((frequency, index) => {
+        tone({ frequency, delay: 0.04 + index * 0.085, duration: 0.28, type: "sine", volume: 0.07 });
+      });
+    } else if (theme === "arcade") {
+      [220, 330, 440, 660].forEach((frequency, index) => {
+        tone({ frequency, delay: index * 0.055, duration: 0.09, type: "square", volume: 0.04 });
+      });
+    } else {
+      const root = player === 0 ? 620 : 740;
+      [1, 1.5, 2].forEach((ratio, index) => {
+        tone({ frequency: root * ratio, endFrequency: root * ratio * 1.3, delay: index * 0.06, duration: 0.3, type: "triangle", volume: 0.055 });
+      });
+    }
+  }
+
+  function playBulletLaunch(player) {
+    const theme = getTheme();
+    if (theme === "cozy") {
+      woodClick();
+      tone({ frequency: player === 0 ? 240 : 285, endFrequency: 720, duration: 0.52, type: "triangle", volume: 0.06 });
+    } else if (theme === "arcade") {
+      tone({ frequency: 165, endFrequency: 880, duration: 0.42, type: "square", volume: 0.045 });
+      tone({ frequency: 110, endFrequency: 440, delay: 0.04, duration: 0.38, type: "square", volume: 0.025 });
+    } else {
+      tone({ frequency: 130, endFrequency: 980, duration: 0.6, type: "sawtooth", volume: 0.045 });
+      tone({ frequency: 260, endFrequency: 1560, delay: 0.04, duration: 0.52, type: "sine", volume: 0.06 });
+    }
+  }
+
+  function playBulletExplosion(removedPlayer) {
+    const theme = getTheme();
+    const volume = removedPlayer === null ? 0.065 : 0.09;
+    if (theme === "cozy") {
+      woodClick();
+      woodClick(0.035);
+      tone({ frequency: 150, endFrequency: 58, duration: 0.32, type: "sine", volume });
+    } else if (theme === "arcade") {
+      [120, 90, 65].forEach((frequency, index) => {
+        tone({ frequency, endFrequency: 38, delay: index * 0.045, duration: 0.2, type: "square", volume: volume * 0.65 });
+      });
+    } else {
+      tone({ frequency: 190, endFrequency: 38, duration: 0.48, type: "sawtooth", volume: volume * 0.75 });
+      tone({ frequency: 95, endFrequency: 32, delay: 0.025, duration: 0.55, type: "sine", volume });
+    }
+  }
+
+  return { playMove, playWin, playBulletPickup, playBulletLaunch, playBulletExplosion };
 }
