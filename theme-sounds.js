@@ -167,5 +167,72 @@ export function createSoundEngine({ getTheme, isEnabled }) {
     });
   }
 
-  return { playMove, playWin, playBulletPickup, playBulletLaunch, playBulletExplosion, playJumble, playJumbleLand };
+  function playTornado(durationMs = 2500) {
+    const audio = getContext();
+    if (!audio) return () => {};
+
+    const duration = Math.max(0.35, durationMs / 1000);
+    const start = audio.currentTime;
+    const end = start + duration;
+    const bufferDuration = 0.6;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * bufferDuration), audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index += 1) {
+      const envelope = 0.72 + Math.sin(index / 97) * 0.28;
+      samples[index] = (Math.random() * 2 - 1) * envelope;
+    }
+
+    const wind = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    const lfo = audio.createOscillator();
+    const lfoDepth = audio.createGain();
+    wind.buffer = buffer;
+    wind.loop = true;
+    filter.type = "bandpass";
+    filter.Q.value = 0.72;
+    filter.frequency.setValueAtTime(420, start);
+    filter.frequency.exponentialRampToValueAtTime(1280, start + duration * 0.38);
+    filter.frequency.exponentialRampToValueAtTime(560, end);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + Math.min(0.18, duration * 0.16));
+    gain.gain.setValueAtTime(0.12, Math.max(start + 0.18, end - 0.22));
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    lfo.type = "sine";
+    lfo.frequency.value = 5.4;
+    lfoDepth.gain.value = 260;
+    lfo.connect(lfoDepth).connect(filter.frequency);
+    wind.connect(filter).connect(gain).connect(audio.destination);
+    wind.start(start);
+    lfo.start(start);
+    wind.stop(end + 0.03);
+    lfo.stop(end + 0.03);
+
+    let stopped = false;
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      const now = audio.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        wind.stop(now + 0.1);
+        lfo.stop(now + 0.1);
+      } catch {
+        // The scheduled sources may already have ended with the animation.
+      }
+    };
+  }
+
+  return {
+    playMove,
+    playWin,
+    playBulletPickup,
+    playBulletLaunch,
+    playBulletExplosion,
+    playJumble,
+    playJumbleLand,
+    playTornado,
+  };
 }

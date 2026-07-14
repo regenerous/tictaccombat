@@ -15,8 +15,8 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v1.0.0-23e5ff?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Automated_Tests-45_Passing-25c2a0?style=for-the-badge)
+![Release](https://img.shields.io/badge/Release-v1.1.0-23e5ff?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Automated_Tests-51_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 
 </div>
@@ -34,6 +34,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 - **Clear draw flow** — a themed bottom sheet celebrates a tied round and offers an immediate rematch.
 - **Random Bullet power-ups** — discover hidden ammunition, then launch it at a completely unpredictable square.
 - **Jumble power-up** — unleash a full-arena vortex that sends every fighter to a new random square.
+- **Tornado power-up** — choose a column and send every fighter in it spinning off the board in a roaring windstorm.
 - **Roomy power-up trays** — each player gets a full-width inventory beneath their fighter, name, and win count.
 - **Persistent battles** — names, fighters, scores, and sound preference survive page reloads.
 - **Made for touch** — responsive controls, safe-area support, full-height iPhone 16 spacing, and tested iPhone/iPad target sizes.
@@ -41,7 +42,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ## ⚡ Neon Arena
 
-Tic Tac Combat 1.0 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
+Tic Tac Combat 1.1 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
 
 ## 🚀 Quick start
 
@@ -180,6 +181,14 @@ Numeric win scores remain across rounds and browser reloads. Use **Fighters → 
 - If the new layout connects four for one player, that player wins immediately.
 - If the new layout connects four for both players, the player who **did not** activate Jumble wins.
 
+### 🌪️ Tornado rules
+
+- Every new round secretly places exactly **one** Tornado in a cell that does not contain another power-up.
+- Claiming that cell reveals the Tornado with the same full-screen pickup flight as the other power-ups.
+- On the owner's turn, tap the Tornado and then tap any square in the column you want to clear.
+- The Tornado removes every fighter in that column, whether it belongs to the activating player or their opponent.
+- Tornado is consumed after one use and **does not end the activating player's turn**.
+
 ## 🔧 Configuration
 
 The server listens on every network interface at port `8080`. Set `PORT` before starting to use a different port.
@@ -213,7 +222,7 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
-The 45 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, the champion-card victory flow, maximum-length winner names, Neon-only settings migration, full-width power-up trays, responsive screen use, sound preferences, and touch-target sizing.
+The 51 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, Tornado column selection and mixed-player clearing, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, the champion-card victory flow, maximum-length winner names, Neon-only settings migration, full-width power-up trays, responsive screen use, sound preferences, and touch-target sizing.
 
 ## 🧱 Project map
 

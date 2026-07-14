@@ -4,8 +4,10 @@ import test from "node:test";
 import {
   JUMBLE_COUNT,
   RANDOM_BULLET_COUNT,
+  TORNADO_COUNT,
   WINNING_LINES,
   activateJumble,
+  activateTornado,
   chooseRandomCells,
   createRound,
   findWinningLine,
@@ -21,9 +23,14 @@ test("creates an empty 4 by 4 round", () => {
   assert.equal(round.isOver, false);
   assert.equal(round.bulletCells.length, RANDOM_BULLET_COUNT);
   assert.equal(round.jumbleCells.length, JUMBLE_COUNT);
-  assert.equal(new Set([...round.bulletCells, ...round.jumbleCells]).size, RANDOM_BULLET_COUNT + JUMBLE_COUNT);
+  assert.equal(round.tornadoCells.length, TORNADO_COUNT);
+  assert.equal(
+    new Set([...round.bulletCells, ...round.jumbleCells, ...round.tornadoCells]).size,
+    RANDOM_BULLET_COUNT + JUMBLE_COUNT + TORNADO_COUNT,
+  );
   assert.deepEqual(round.bullets, [0, 0]);
   assert.deepEqual(round.jumbles, [0, 0]);
+  assert.deepEqual(round.tornadoes, [0, 0]);
 });
 
 test("hides three power-ups in unique random cells", () => {
@@ -59,6 +66,18 @@ test("hides exactly one Jumble away from the Random Bullets and awards it on sel
   assert.deepEqual(result.jumbles, [1, 0]);
   assert.deepEqual(result.jumbleCells, []);
   assert.deepEqual(result.lastPickup, { player: 0, cell: 3, type: "jumble" });
+});
+
+test("hides exactly one Tornado away from every other power-up and awards it once", () => {
+  const round = createRound(0, () => 0);
+  assert.deepEqual(round.bulletCells, [0, 1, 2]);
+  assert.deepEqual(round.jumbleCells, [3]);
+  assert.deepEqual(round.tornadoCells, [4]);
+
+  const result = playMove(round, 4);
+  assert.deepEqual(result.tornadoes, [1, 0]);
+  assert.deepEqual(result.tornadoCells, []);
+  assert.deepEqual(result.lastPickup, { player: 0, cell: 4, type: "tornado" });
 });
 
 test("alternates players after valid moves", () => {
@@ -198,4 +217,45 @@ test("cannot activate Jumble without inventory or after a round ends", () => {
   assert.equal(activateJumble(round), round);
   const ended = { ...round, jumbles: [1, 0], isOver: true };
   assert.equal(activateJumble(ended), ended);
+});
+
+test("Tornado clears both players from a chosen column, is consumed, and preserves the turn", () => {
+  const round = createRound(1, () => 0);
+  round.board = [
+    null, 0, null, null,
+    null, 1, null, null,
+    null, null, null, null,
+    null, 0, null, null,
+  ];
+  round.tornadoes = [0, 1];
+
+  const result = activateTornado(round, 1);
+  assert.ok([1, 5, 9, 13].every((cell) => result.board[cell] === null));
+  assert.deepEqual(result.lastTornado, {
+    player: 1,
+    column: 1,
+    removed: [
+      { cell: 1, owner: 0 },
+      { cell: 5, owner: 1 },
+      { cell: 13, owner: 0 },
+    ],
+  });
+  assert.deepEqual(result.tornadoes, [0, 0]);
+  assert.equal(result.currentPlayer, 1);
+  assert.equal(result.isOver, false);
+});
+
+test("Tornado cannot be reused, targeted outside the board, or activated after the round", () => {
+  const round = createRound(0, () => 0);
+  assert.equal(activateTornado(round, 0), round);
+
+  const stocked = { ...round, tornadoes: [1, 0] };
+  assert.equal(activateTornado(stocked, -1), stocked);
+  assert.equal(activateTornado(stocked, 4), stocked);
+  assert.equal(activateTornado(stocked, 1.5), stocked);
+
+  const used = activateTornado(stocked, 0);
+  assert.equal(activateTornado(used, 0), used);
+  const ended = { ...stocked, isOver: true };
+  assert.equal(activateTornado(ended, 0), ended);
 });

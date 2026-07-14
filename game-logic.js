@@ -1,6 +1,7 @@
 export const BOARD_SIZE = 4;
 export const RANDOM_BULLET_COUNT = 3;
 export const JUMBLE_COUNT = 1;
+export const TORNADO_COUNT = 1;
 
 export const WINNING_LINES = [
   [0, 1, 2, 3],
@@ -33,17 +34,22 @@ export function chooseRandomCells(count = RANDOM_BULLET_COUNT, random = Math.ran
 }
 
 export function createRound(startingPlayer = 0, random = Math.random) {
-  const powerUpCells = chooseRandomCells(RANDOM_BULLET_COUNT + JUMBLE_COUNT, random);
+  const powerUpCells = chooseRandomCells(RANDOM_BULLET_COUNT + JUMBLE_COUNT + TORNADO_COUNT, random);
+  const jumbleStart = RANDOM_BULLET_COUNT;
+  const tornadoStart = jumbleStart + JUMBLE_COUNT;
   return {
     board: Array(BOARD_SIZE * BOARD_SIZE).fill(null),
     currentPlayer: startingPlayer,
     bulletCells: powerUpCells.slice(0, RANDOM_BULLET_COUNT),
-    jumbleCells: powerUpCells.slice(RANDOM_BULLET_COUNT),
+    jumbleCells: powerUpCells.slice(jumbleStart, tornadoStart),
+    tornadoCells: powerUpCells.slice(tornadoStart),
     bullets: [0, 0],
     jumbles: [0, 0],
+    tornadoes: [0, 0],
     lastPickup: null,
     lastBullet: null,
     lastJumble: null,
+    lastTornado: null,
     winner: null,
     winningLine: [],
     isDraw: false,
@@ -79,28 +85,41 @@ export function playMove(round, cellIndex) {
   board[cellIndex] = round.currentPlayer;
   const collectedBullet = round.bulletCells.includes(cellIndex);
   const collectedJumble = round.jumbleCells.includes(cellIndex);
+  const collectedTornado = round.tornadoCells.includes(cellIndex);
   const bulletCells = collectedBullet
     ? round.bulletCells.filter((index) => index !== cellIndex)
     : round.bulletCells;
   const jumbleCells = collectedJumble
     ? round.jumbleCells.filter((index) => index !== cellIndex)
     : round.jumbleCells;
+  const tornadoCells = collectedTornado
+    ? round.tornadoCells.filter((index) => index !== cellIndex)
+    : round.tornadoCells;
   const bullets = [...round.bullets];
   const jumbles = [...round.jumbles];
+  const tornadoes = [...round.tornadoes];
   if (collectedBullet) bullets[round.currentPlayer] += 1;
   if (collectedJumble) jumbles[round.currentPlayer] += 1;
+  if (collectedTornado) tornadoes[round.currentPlayer] += 1;
   const nextRound = {
     ...round,
     board,
     bulletCells,
     jumbleCells,
+    tornadoCells,
     bullets,
     jumbles,
-    lastPickup: collectedBullet || collectedJumble
-      ? { player: round.currentPlayer, cell: cellIndex, type: collectedJumble ? "jumble" : "bullet" }
+    tornadoes,
+    lastPickup: collectedBullet || collectedJumble || collectedTornado
+      ? {
+          player: round.currentPlayer,
+          cell: cellIndex,
+          type: collectedTornado ? "tornado" : collectedJumble ? "jumble" : "bullet",
+        }
       : null,
     lastBullet: null,
     lastJumble: null,
+    lastTornado: null,
   };
   const winningLine = findWinningLine(board);
 
@@ -138,6 +157,7 @@ export function fireRandomBullet(round, random = Math.random) {
     bullets,
     lastPickup: null,
     lastJumble: null,
+    lastTornado: null,
     lastBullet: {
       player: round.currentPlayer,
       cell: targetCell,
@@ -171,6 +191,7 @@ export function activateJumble(round, random = Math.random) {
     jumbles,
     lastPickup: null,
     lastBullet: null,
+    lastTornado: null,
     lastJumble: {
       player: round.currentPlayer,
       moves,
@@ -179,5 +200,43 @@ export function activateJumble(round, random = Math.random) {
     winner: winner === -1 ? null : winner,
     winningLine: winner === -1 ? [] : winningLines[winner][0],
     isOver: winner !== -1,
+  };
+}
+
+export function activateTornado(round, column) {
+  if (
+    round.isOver
+    || round.tornadoes[round.currentPlayer] <= 0
+    || !Number.isInteger(column)
+    || column < 0
+    || column >= BOARD_SIZE
+  ) {
+    return round;
+  }
+
+  const board = [...round.board];
+  const removed = [];
+  for (let row = 0; row < BOARD_SIZE; row += 1) {
+    const cell = row * BOARD_SIZE + column;
+    const owner = board[cell];
+    if (owner !== null) removed.push({ cell, owner });
+    board[cell] = null;
+  }
+
+  const tornadoes = [...round.tornadoes];
+  tornadoes[round.currentPlayer] -= 1;
+
+  return {
+    ...round,
+    board,
+    tornadoes,
+    lastPickup: null,
+    lastBullet: null,
+    lastJumble: null,
+    lastTornado: {
+      player: round.currentPlayer,
+      column,
+      removed,
+    },
   };
 }
