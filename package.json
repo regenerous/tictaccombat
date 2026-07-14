@@ -1,6 +1,6 @@
 {
   "name": "tic-tac-combat",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "A touch-friendly, local two-player four-in-a-row web game.",

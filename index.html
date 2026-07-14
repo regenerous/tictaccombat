@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="Tic Tac Combat" />
     <meta name="description" content="A touch-friendly four-in-a-row battle for two local players." />
     <title>Tic Tac Combat</title>
-    <link rel="stylesheet" href="styles.css?v=iphone16-screen-layout-6" />
+    <link rel="stylesheet" href="styles.css?v=tornado-power-up-1" />
   </head>
   <body data-theme="neon">
     <main class="app-shell">
@@ -44,6 +44,10 @@
                 <img class="jumble-icon" src="docs/assets/jumble-icon.png" alt="" aria-hidden="true" />
                 <span class="power-up-count" data-jumble-count="0">0</span>
               </button>
+              <button class="power-up-button tornado-power" type="button" data-tornado-power="0" aria-label="Maya has no Tornadoes" hidden disabled>
+                <span class="tornado-icon" aria-hidden="true">🌪️</span>
+                <span class="power-up-count" data-tornado-count="0">0</span>
+              </button>
             </div>
           </div>
           <span class="turn-badge" data-turn-badge="0">Your turn</span>
@@ -70,6 +74,10 @@
               <button class="power-up-button jumble-power" type="button" data-jumble-power="1" aria-label="Leo has no Jumbles" hidden disabled>
                 <img class="jumble-icon" src="docs/assets/jumble-icon.png" alt="" aria-hidden="true" />
                 <span class="power-up-count" data-jumble-count="1">0</span>
+              </button>
+              <button class="power-up-button tornado-power" type="button" data-tornado-power="1" aria-label="Leo has no Tornadoes" hidden disabled>
+                <span class="tornado-icon" aria-hidden="true">🌪️</span>
+                <span class="power-up-count" data-tornado-count="1">0</span>
               </button>
             </div>
           </div>

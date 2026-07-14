@@ -106,6 +106,33 @@ test("consumes Jumble once and restores controls when animations are unavailable
   dom.window.close();
 });
 
+test("lets the Tornado owner choose and clear a column once", async () => {
+  const originalRandom = Math.random;
+  Math.random = () => 0;
+  const dom = await loadApp();
+  const cells = [...document.querySelectorAll("[data-cell]")];
+
+  cells[4].click();
+  cells[0].click();
+  const tornado = document.querySelector('[data-tornado-power="0"]');
+  assert.equal(tornado.hidden, false);
+  assert.equal(tornado.disabled, false);
+
+  tornado.click();
+  assert.match(document.querySelector("[data-status]").textContent, /choose a column/i);
+  assert.equal(cells[4].disabled, false);
+  cells[8].click();
+  Math.random = originalRandom;
+
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(tornado.hidden, true);
+  assert.equal(cells[0].textContent, "");
+  assert.equal(cells[4].textContent, "");
+  assert.equal(document.querySelector("[data-board]").hasAttribute("aria-busy"), false);
+  assert.match(document.querySelector("[data-status]").textContent, /Maya’s turn/);
+  dom.window.close();
+});
+
 test("shows a prominent draw sheet and starts the next round from it", async () => {
   const dom = await loadApp();
   const cells = [...document.querySelectorAll("[data-cell]")];

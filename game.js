@@ -1,8 +1,9 @@
-import { activateJumble, createRound, fireRandomBullet, playMove } from "./game-logic.js";
+import { activateJumble, activateTornado, createRound, fireRandomBullet, playMove } from "./game-logic.js";
 import { createSoundEngine } from "./theme-sounds.js";
 
 const STORAGE_KEY = "tic-tac-combat-settings-v1";
 const THEME_COLOR = "#080b21";
+const POWER_BUTTON_SELECTOR = "[data-bullet-power], [data-jumble-power], [data-tornado-power]";
 const FIGHTERS = [
   { icon: "🐉", name: "Dragon" },
   { icon: "🦊", name: "Fox" },
@@ -49,6 +50,7 @@ let powerAnimationActive = false;
 let statusTimer = null;
 let drawSheetVisible = false;
 let victorySheetVisible = false;
+let tornadoTargetingPlayer = null;
 
 const cells = [...document.querySelectorAll("[data-cell]")];
 const dialog = document.querySelector("[data-fighter-dialog]");
@@ -109,8 +111,8 @@ function renderPlayers() {
     const bulletCount = round.bullets[index];
     const bulletButton = document.querySelector(`[data-bullet-power="${index}"]`);
     bulletButton.hidden = bulletCount === 0;
-    bulletButton.disabled = powerAnimationActive || round.isOver || !isTurn || bulletCount === 0;
-    bulletButton.classList.toggle("is-ready", isTurn && bulletCount > 0 && !powerAnimationActive);
+    bulletButton.disabled = powerAnimationActive || tornadoTargetingPlayer !== null || round.isOver || !isTurn || bulletCount === 0;
+    bulletButton.classList.toggle("is-ready", isTurn && bulletCount > 0 && !powerAnimationActive && tornadoTargetingPlayer === null);
     bulletButton.setAttribute(
       "aria-label",
       bulletCount === 0
@@ -121,8 +123,8 @@ function renderPlayers() {
     const jumbleCount = round.jumbles[index];
     const jumbleButton = document.querySelector(`[data-jumble-power="${index}"]`);
     jumbleButton.hidden = jumbleCount === 0;
-    jumbleButton.disabled = powerAnimationActive || round.isOver || !isTurn || jumbleCount === 0;
-    jumbleButton.classList.toggle("is-ready", isTurn && jumbleCount > 0 && !powerAnimationActive);
+    jumbleButton.disabled = powerAnimationActive || tornadoTargetingPlayer !== null || round.isOver || !isTurn || jumbleCount === 0;
+    jumbleButton.classList.toggle("is-ready", isTurn && jumbleCount > 0 && !powerAnimationActive && tornadoTargetingPlayer === null);
     jumbleButton.setAttribute(
       "aria-label",
       jumbleCount === 0
@@ -130,7 +132,24 @@ function renderPlayers() {
         : `${player.name} has ${jumbleCount} ${jumbleCount === 1 ? "Jumble" : "Jumbles"}. Activate now`,
     );
     document.querySelector(`[data-jumble-count="${index}"]`).textContent = String(jumbleCount);
-    const hasPowerUp = bulletCount > 0 || jumbleCount > 0;
+    const tornadoCount = round.tornadoes[index];
+    const tornadoButton = document.querySelector(`[data-tornado-power="${index}"]`);
+    const isChoosingTornadoColumn = tornadoTargetingPlayer === index;
+    tornadoButton.hidden = tornadoCount === 0;
+    tornadoButton.disabled = powerAnimationActive || round.isOver || !isTurn || tornadoCount === 0;
+    tornadoButton.classList.toggle("is-ready", isTurn && tornadoCount > 0 && !powerAnimationActive);
+    tornadoButton.classList.toggle("is-targeting", isChoosingTornadoColumn);
+    tornadoButton.setAttribute("aria-pressed", String(isChoosingTornadoColumn));
+    tornadoButton.setAttribute(
+      "aria-label",
+      tornadoCount === 0
+        ? `${player.name} has no Tornadoes`
+        : isChoosingTornadoColumn
+          ? `${player.name} is choosing a column for Tornado. Cancel selection`
+          : `${player.name} has one Tornado. Choose a column`,
+    );
+    document.querySelector(`[data-tornado-count="${index}"]`).textContent = String(tornadoCount);
+    const hasPowerUp = bulletCount > 0 || jumbleCount > 0 || tornadoCount > 0;
     card.classList.toggle("has-power-up", hasPowerUp);
     const tray = document.querySelector(`[data-power-tray="${index}"]`);
     tray.classList.toggle("has-power-up", hasPowerUp);
@@ -143,7 +162,11 @@ function renderStatus() {
   const status = document.querySelector("[data-status]");
   const kicker = document.querySelector("[data-status-kicker]");
 
-  if (round.winner !== null) {
+  if (tornadoTargetingPlayer !== null) {
+    const player = settings.players[tornadoTargetingPlayer];
+    kicker.textContent = "Tornado ready • tap a column";
+    status.innerHTML = `<span>🌪️</span> ${escapeHtml(player.name)}, choose a column`;
+  } else if (round.winner !== null) {
     const winner = settings.players[round.winner];
     kicker.textContent = round.lastJumble?.bothPlayersWin ? "Double four • defender wins" : "Four in a row!";
     status.innerHTML = `<span>${winner.fighter}</span> ${escapeHtml(winner.name)} wins!`;
@@ -158,6 +181,8 @@ function renderStatus() {
 }
 
 function renderBoard() {
+  const isTornadoTargeting = tornadoTargetingPlayer !== null;
+  boardElement.classList.toggle("is-tornado-targeting", isTornadoTargeting);
   cells.forEach((cell, index) => {
     const owner = round.board[index];
     const isWinning = round.winningLine.includes(index);
@@ -165,12 +190,15 @@ function renderBoard() {
     cell.dataset.owner = owner === null ? "" : String(owner);
     cell.classList.toggle("is-filled", owner !== null);
     cell.classList.toggle("is-winning", isWinning);
-    cell.disabled = powerAnimationActive || round.isOver || owner !== null;
+    cell.classList.toggle("is-tornado-target", isTornadoTargeting);
+    cell.disabled = powerAnimationActive || round.isOver || (!isTornadoTargeting && owner !== null);
     cell.setAttribute(
       "aria-label",
-      owner === null
-        ? `Row ${Math.floor(index / 4) + 1}, column ${(index % 4) + 1}, empty`
-        : `Row ${Math.floor(index / 4) + 1}, column ${(index % 4) + 1}, ${settings.players[owner].name}`,
+      isTornadoTargeting
+        ? `Clear column ${(index % 4) + 1} with Tornado`
+        : owner === null
+          ? `Row ${Math.floor(index / 4) + 1}, column ${(index % 4) + 1}, empty`
+          : `Row ${Math.floor(index / 4) + 1}, column ${(index % 4) + 1}, ${settings.players[owner].name}`,
     );
   });
   renderWinConnection();
@@ -249,15 +277,19 @@ function clearStatusAnnouncement() {
 }
 
 async function showPowerUpPickup({ player, cell, type }) {
-  const isJumble = type === "jumble";
-  const button = document.querySelector(`[data-${isJumble ? "jumble" : "bullet"}-power="${player}"]`);
+  const powerUp = {
+    bullet: { icon: ".random-bullet-icon", message: "<span>⚡</span> Random Bullet!" },
+    jumble: { icon: ".jumble-icon", message: "<span>🔀</span> Jumble!" },
+    tornado: { icon: ".tornado-icon", message: "<span>🌪️</span> Tornado!" },
+  }[type];
+  const button = document.querySelector(`[data-${type}-power="${player}"]`);
   const sourceRect = cells[cell].getBoundingClientRect();
   const targetRect = button.getBoundingClientRect();
   const source = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 };
   const center = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   const target = { x: targetRect.left + targetRect.width / 2, y: targetRect.top + targetRect.height / 2 };
-  const icon = button.querySelector(isJumble ? ".jumble-icon" : ".random-bullet-icon").cloneNode(true);
-  if (!isJumble) icon.classList.add("is-flying");
+  const icon = button.querySelector(powerUp.icon).cloneNode(true);
+  if (type === "bullet") icon.classList.add("is-flying");
   const flight = document.createElement("span");
   flight.className = `power-pickup-flight power-pickup-flight--${type}`;
   flight.setAttribute("aria-hidden", "true");
@@ -275,9 +307,7 @@ async function showPowerUpPickup({ player, cell, type }) {
 
   clearStatusAnnouncement();
   document.querySelector("[data-status-kicker]").textContent = "Power-up found";
-  document.querySelector("[data-status]").innerHTML = isJumble
-    ? "<span>🔀</span> Jumble!"
-    : "<span>⚡</span> Random Bullet!";
+  document.querySelector("[data-status]").innerHTML = powerUp.message;
   sounds.playBulletPickup(player);
 
   const duration = prefersReducedMotion() ? 140 : 1180;
@@ -366,6 +396,7 @@ function render() {
 function startNewRound() {
   if (powerAnimationActive) return;
   clearStatusAnnouncement();
+  tornadoTargetingPlayer = null;
   startingPlayer = 1 - startingPlayer;
   round = createRound(startingPlayer);
   render();
@@ -440,7 +471,7 @@ function waitForCssAnimation(element, animationName, maximumWait) {
 }
 
 async function launchRandomBullet(playerIndex) {
-  if (powerAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
+  if (powerAnimationActive || tornadoTargetingPlayer !== null || round.isOver || round.currentPlayer !== playerIndex) return;
 
   const sourceButton = document.querySelector(`[data-bullet-power="${playerIndex}"]`);
   const nextRound = fireRandomBullet(round);
@@ -463,7 +494,7 @@ async function launchRandomBullet(playerIndex) {
 
   boardElement.setAttribute("aria-busy", "true");
   cells.forEach((cell) => { cell.disabled = true; });
-  document.querySelectorAll("[data-bullet-power], [data-jumble-power]").forEach((button) => { button.disabled = true; });
+  document.querySelectorAll(POWER_BUTTON_SELECTOR).forEach((button) => { button.disabled = true; });
   document.querySelector("[data-status-kicker]").textContent = "Random Bullet fired";
   document.querySelector("[data-status]").innerHTML = `<span>⚡</span> ${escapeHtml(settings.players[playerIndex].name)} lets it fly!`;
   sounds.playBulletLaunch(playerIndex);
@@ -509,7 +540,7 @@ async function launchRandomBullet(playerIndex) {
 }
 
 async function launchJumble(playerIndex) {
-  if (powerAnimationActive || round.isOver || round.currentPlayer !== playerIndex) return;
+  if (powerAnimationActive || tornadoTargetingPlayer !== null || round.isOver || round.currentPlayer !== playerIndex) return;
 
   const nextRound = activateJumble(round);
   if (nextRound === round) return;
@@ -527,7 +558,7 @@ async function launchJumble(playerIndex) {
     boardElement.setAttribute("aria-busy", "true");
     boardElement.classList.add("is-jumbling");
     cells.forEach((cell) => { cell.disabled = true; });
-    document.querySelectorAll("[data-bullet-power], [data-jumble-power]").forEach((button) => { button.disabled = true; });
+    document.querySelectorAll(POWER_BUTTON_SELECTOR).forEach((button) => { button.disabled = true; });
 
     const boardRect = boardElement.getBoundingClientRect();
     const center = { x: boardRect.left + boardRect.width / 2, y: boardRect.top + boardRect.height / 2 };
@@ -633,6 +664,192 @@ async function launchJumble(playerIndex) {
   }
 }
 
+function setTornadoHoveredColumn(column = null) {
+  cells.forEach((cell, index) => {
+    cell.classList.toggle("is-tornado-column-hover", column !== null && index % 4 === column);
+  });
+}
+
+function toggleTornadoTargeting(playerIndex) {
+  if (
+    powerAnimationActive
+    || round.isOver
+    || round.currentPlayer !== playerIndex
+    || round.tornadoes[playerIndex] <= 0
+  ) {
+    return;
+  }
+
+  tornadoTargetingPlayer = tornadoTargetingPlayer === playerIndex ? null : playerIndex;
+  setTornadoHoveredColumn();
+  clearStatusAnnouncement();
+  render();
+  if (tornadoTargetingPlayer !== null) {
+    cells[0].focus({ preventScroll: true });
+  }
+}
+
+async function launchTornado(playerIndex, column) {
+  if (
+    powerAnimationActive
+    || round.isOver
+    || tornadoTargetingPlayer !== playerIndex
+    || round.currentPlayer !== playerIndex
+  ) {
+    return;
+  }
+
+  const sourceButton = document.querySelector(`[data-tornado-power="${playerIndex}"]`);
+  const sourceRect = sourceButton.getBoundingClientRect();
+  const nextRound = activateTornado(round, column);
+  if (nextRound === round) return;
+
+  const columnCells = cells.filter((_, index) => index % 4 === column);
+  const columnRects = columnCells.map((cell) => cell.getBoundingClientRect());
+  const firstRect = columnRects[0];
+  const lastRect = columnRects.at(-1);
+  const start = {
+    x: sourceRect.left + sourceRect.width / 2,
+    y: sourceRect.top + sourceRect.height / 2,
+  };
+  const columnX = firstRect.left + firstRect.width / 2;
+  const approachY = firstRect.top - firstRect.height * 0.38;
+  const boardExitY = lastRect.bottom + lastRect.height * 0.62;
+  const screenExitY = window.innerHeight + Math.max(100, lastRect.height * 1.2);
+  const reducedMotion = prefersReducedMotion();
+  const duration = reducedMotion ? 560 : 2500;
+  const pieceDuration = reducedMotion ? 360 : 980;
+  const firstImpact = reducedMotion ? 110 : 610;
+  const impactGap = reducedMotion ? 60 : 330;
+
+  clearStatusAnnouncement();
+  tornadoTargetingPlayer = null;
+  setTornadoHoveredColumn();
+  powerAnimationActive = true;
+  round = nextRound;
+  renderPlayers();
+
+  let animationLayer = null;
+  let tornado = null;
+  let stopWind = () => {};
+  const pieces = [];
+
+  try {
+    boardElement.setAttribute("aria-busy", "true");
+    boardElement.classList.add("is-tornado-active");
+    cells.forEach((cell) => { cell.disabled = true; });
+    document.querySelectorAll(POWER_BUTTON_SELECTOR).forEach((button) => { button.disabled = true; });
+
+    animationLayer = document.createElement("div");
+    animationLayer.className = "tornado-animation-layer";
+    animationLayer.setAttribute("aria-hidden", "true");
+    document.body.append(animationLayer);
+
+    tornado = document.createElement("span");
+    tornado.className = "tornado-funnel";
+    tornado.innerHTML = '<span class="tornado-funnel__emoji">🌪️</span><i></i><i></i>';
+    tornado.style.left = `${start.x}px`;
+    tornado.style.top = `${start.y}px`;
+    tornado.style.fontSize = `${Math.max(58, firstRect.width * 0.82)}px`;
+    tornado.style.setProperty("--tornado-start-x", `${start.x}px`);
+    tornado.style.setProperty("--tornado-start-y", `${start.y}px`);
+    tornado.style.setProperty("--tornado-column-x", `${columnX}px`);
+    tornado.style.setProperty("--tornado-approach-y", `${approachY}px`);
+    tornado.style.setProperty("--tornado-board-exit-y", `${boardExitY}px`);
+    tornado.style.setProperty("--tornado-screen-exit-y", `${screenExitY}px`);
+    tornado.style.setProperty("--tornado-duration", `${duration}ms`);
+    animationLayer.append(tornado);
+
+    nextRound.lastTornado.removed.forEach(({ cell, owner }, pieceIndex) => {
+      const row = Math.floor(cell / 4);
+      const cellElement = cells[cell];
+      const rect = cellElement.getBoundingClientRect();
+      const source = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const direction = row % 2 === 0 ? -1 : 1;
+      const fliesToSide = row === 1 || row === 2;
+      const targetX = fliesToSide
+        ? row === 1 ? -rect.width * 1.8 : window.innerWidth + rect.width * 1.8
+        : window.innerWidth / 2 + direction * rect.width * (0.65 + pieceIndex * 0.16);
+      const targetY = fliesToSide
+        ? source.y - rect.height * (0.7 + row * 0.16)
+        : Math.max(90, window.innerHeight * (row === 0 ? 0.3 : 0.48));
+      const delay = firstImpact + row * impactGap;
+      const piece = document.createElement("span");
+      piece.className = "tornado-piece";
+      piece.textContent = settings.players[owner].fighter;
+      piece.dataset.player = String(owner);
+      piece.style.left = `${source.x}px`;
+      piece.style.top = `${source.y}px`;
+      piece.style.width = `${rect.width}px`;
+      piece.style.height = `${rect.height}px`;
+      piece.style.fontSize = `${rect.width * 0.62}px`;
+      piece.style.setProperty("--tornado-piece-start-x", `${source.x}px`);
+      piece.style.setProperty("--tornado-piece-start-y", `${source.y}px`);
+      piece.style.setProperty("--tornado-piece-orbit-one-x", `${source.x + direction * rect.width * 0.42}px`);
+      piece.style.setProperty("--tornado-piece-orbit-one-y", `${source.y + rect.height * 0.28}px`);
+      piece.style.setProperty("--tornado-piece-orbit-two-x", `${source.x - direction * rect.width * 0.5}px`);
+      piece.style.setProperty("--tornado-piece-orbit-two-y", `${source.y + rect.height * 0.7}px`);
+      piece.style.setProperty("--tornado-piece-target-x", `${targetX}px`);
+      piece.style.setProperty("--tornado-piece-target-y", `${targetY}px`);
+      const spin = direction * (720 + row * 180);
+      piece.style.setProperty("--tornado-piece-spin-08", `${spin * 0.08}deg`);
+      piece.style.setProperty("--tornado-piece-spin-36", `${spin * 0.36}deg`);
+      piece.style.setProperty("--tornado-piece-spin-70", `${spin * 0.7}deg`);
+      piece.style.setProperty("--tornado-piece-spin", `${spin}deg`);
+      piece.style.setProperty("--tornado-piece-scale", fliesToSide ? "3" : row === 0 ? "5.2" : "5.8");
+      piece.style.setProperty("--tornado-piece-delay", `${delay}ms`);
+      piece.style.setProperty("--tornado-piece-duration", `${pieceDuration}ms`);
+      piece.addEventListener("animationstart", (event) => {
+        if (!event.animationName.startsWith("tornado-piece-")) return;
+        cellElement.textContent = "";
+        cellElement.dataset.owner = "";
+        cellElement.classList.remove("is-filled");
+        piece.classList.add("has-taken-flight");
+      }, { once: true });
+      animationLayer.append(piece);
+      cellElement.classList.add("is-tornado-source");
+      cellElement.style.setProperty("--tornado-hit-delay", `${delay}ms`);
+      pieces.push({ piece, cellElement, delay });
+    });
+
+    document.querySelector("[data-status-kicker]").textContent = `Column ${column + 1} selected`;
+    document.querySelector("[data-status]").innerHTML = `<span>🌪️</span> ${escapeHtml(settings.players[playerIndex].name)} unleashes the Tornado!`;
+    stopWind = sounds.playTornado?.(duration) ?? stopWind;
+    navigator.vibrate?.([22, 30, 22, 45, 65]);
+
+    await waitForPaint();
+    void animationLayer.offsetWidth;
+    tornado.classList.add("is-sweeping");
+    pieces.forEach(({ piece, cellElement }) => {
+      piece.classList.add("is-flying");
+      cellElement.classList.add("is-being-swept");
+    });
+
+    const animations = [
+      waitForCssAnimation(tornado, "tornado-sweep", duration + 500),
+      ...pieces.map(({ piece, delay }) => waitForCssAnimation(
+        piece,
+        reducedMotion ? "tornado-piece-reduced" : "tornado-piece-flight",
+        delay + pieceDuration + 500,
+      )),
+    ].filter(Boolean);
+    if (animations.length) await Promise.all(animations);
+  } catch (error) {
+    console.error("Tornado animation failed; restoring game controls.", error);
+  } finally {
+    stopWind();
+    pieces.forEach(({ cellElement }) => {
+      cellElement.classList.remove("is-tornado-source", "is-being-swept");
+      cellElement.style.removeProperty("--tornado-hit-delay");
+    });
+    animationLayer?.remove();
+    boardElement.classList.remove("is-tornado-active");
+    boardElement.removeAttribute("aria-busy");
+    powerAnimationActive = false;
+    render();
+  }
+}
+
 function sourceRectLift(boardRect) {
   return Math.max(18, boardRect.width * 0.065);
 }
@@ -668,6 +885,10 @@ function renderFighterOptions() {
 
 function openPlayerDialog() {
   if (powerAnimationActive) return;
+  const wasChoosingTornadoColumn = tornadoTargetingPlayer !== null;
+  tornadoTargetingPlayer = null;
+  setTornadoHoveredColumn();
+  if (wasChoosingTornadoColumn) render();
   draftFighters = settings.players.map((player) => player.fighter);
   renderFighterOptions();
   dialog.showModal();
@@ -675,6 +896,7 @@ function openPlayerDialog() {
 
 function savePlayers() {
   clearStatusAnnouncement();
+  tornadoTargetingPlayer = null;
   settings.players = settings.players.map((player, index) => {
     const value = document.querySelector(`[data-name-input="${index}"]`).value.trim();
     return { ...player, name: value || `Player ${index + 1}`, fighter: draftFighters[index] };
@@ -695,8 +917,18 @@ function escapeHtml(value) {
 }
 
 cells.forEach((cell) => {
+  cell.addEventListener("pointerenter", () => {
+    if (tornadoTargetingPlayer !== null) setTornadoHoveredColumn(Number(cell.dataset.cell) % 4);
+  });
+  cell.addEventListener("focus", () => {
+    if (tornadoTargetingPlayer !== null) setTornadoHoveredColumn(Number(cell.dataset.cell) % 4);
+  });
   cell.addEventListener("click", () => {
     if (powerAnimationActive) return;
+    if (tornadoTargetingPlayer !== null) {
+      launchTornado(tornadoTargetingPlayer, Number(cell.dataset.cell) % 4);
+      return;
+    }
     const previousRound = round;
     const movingPlayer = round.currentPlayer;
     const nextRound = playMove(round, Number(cell.dataset.cell));
@@ -729,6 +961,15 @@ document.querySelectorAll("[data-bullet-power]").forEach((button) => {
 });
 document.querySelectorAll("[data-jumble-power]").forEach((button) => {
   button.addEventListener("click", () => launchJumble(Number(button.dataset.jumblePower)));
+});
+document.querySelectorAll("[data-tornado-power]").forEach((button) => {
+  button.addEventListener("click", () => toggleTornadoTargeting(Number(button.dataset.tornadoPower)));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || tornadoTargetingPlayer === null || powerAnimationActive) return;
+  tornadoTargetingPlayer = null;
+  setTornadoHoveredColumn();
+  render();
 });
 document.querySelector("[data-sound-toggle]").addEventListener("click", () => {
   settings.soundEnabled = !settings.soundEnabled;

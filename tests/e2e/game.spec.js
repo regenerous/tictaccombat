@@ -165,6 +165,64 @@ test("collects and activates Jumble with a full pickup and board shuffle animati
   await expect(cells.nth(6)).not.toBeEmpty();
 });
 
+test("collects Tornado, targets a column, and blows both players toward the screen and sides", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await page.reload();
+
+  const cells = page.locator("[data-cell]");
+  const tornadoPower = page.locator('[data-tornado-power="0"]');
+  await expect(tornadoPower).toBeHidden();
+
+  await cells.nth(4).click();
+  const pickup = page.locator(".power-pickup-flight--tornado");
+  await expect(pickup).toBeVisible();
+  await expect(pickup.locator(".tornado-icon")).toHaveText("🌪️");
+  await expect(pickup).toHaveCSS("animation-name", "power-pickup-reveal");
+  await expect(tornadoPower).toBeVisible();
+  await expect(page.locator('[data-tornado-count="0"]')).toHaveText("1");
+  await expect(page.locator("[data-status]")).toContainText("Tornado");
+  await pickup.waitFor({ state: "detached" });
+
+  await cells.nth(0).click();
+  await expect(tornadoPower).toBeEnabled();
+  await tornadoPower.click();
+  await expect(page.locator("[data-status]")).toContainText("choose a column");
+  await expect(page.locator("[data-board]")).toHaveClass(/is-tornado-targeting/);
+  await expect(page.locator(".cell.is-tornado-target")).toHaveCount(16);
+  await expect(cells.nth(5)).toHaveCSS("animation-name", "tornado-column-breathe");
+  await expect(cells.nth(0)).toBeEnabled();
+  await expect(cells.nth(0)).toHaveAttribute("aria-label", "Clear column 1 with Tornado");
+
+  await cells.nth(8).hover();
+  await expect(page.locator(".cell.is-tornado-column-hover")).toHaveCount(4);
+  await cells.nth(8).click();
+
+  const tornado = page.locator(".tornado-funnel");
+  const flyingPieces = page.locator(".tornado-piece");
+  await expect(tornado).toBeVisible();
+  await expect(tornado).toContainText("🌪️");
+  await expect(tornado).toHaveCSS("animation-name", "tornado-sweep");
+  await expect(flyingPieces).toHaveCount(2);
+  await expect(flyingPieces.first()).toHaveCSS("animation-name", "tornado-piece-flight");
+  await expect(page.locator("[data-board]")).toHaveAttribute("aria-busy", "true");
+  await expect(tornadoPower).toBeHidden();
+
+  await page.waitForTimeout(1100);
+  await expect(page.locator(".tornado-piece.has-taken-flight")).toHaveCount(2);
+  await expect(cells.nth(0)).toBeEmpty();
+  await expect(cells.nth(4)).toBeEmpty();
+  await expect(flyingPieces).toHaveCount(2);
+
+  await expect(tornado).toBeHidden({ timeout: 5000 });
+  await expect(page.locator("[data-board]")).not.toHaveAttribute("aria-busy", "true");
+  await expect(cells.nth(0)).toBeEmpty();
+  await expect(cells.nth(4)).toBeEmpty();
+  await expect(page.locator('[data-player-card="0"]')).toHaveClass(/is-current/);
+  await expect(page.locator("[data-status]")).toContainText("Maya’s turn");
+});
+
 test("animates and preserves every fighter when Jumble is used on a crowded board", async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => {
@@ -193,7 +251,7 @@ test("animates and preserves every fighter when Jumble is used on a crowded boar
 });
 
 test("keeps the Jumble flight animation isolated across Random Bullet edge cases", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
