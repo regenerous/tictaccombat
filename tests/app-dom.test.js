@@ -32,18 +32,28 @@ test("renders an interactive board and records a real UI win", async () => {
   assert.equal(document.querySelector('[data-player-score="0"]').getAttribute("aria-label"), "1 win");
   assert.equal(document.querySelectorAll(".cell.is-winning").length, 4);
   assert.equal(document.querySelector("[data-win-connection]").hasAttribute("hidden"), false);
+  const victoryOverlay = document.querySelector("[data-victory-overlay]");
+  assert.equal(victoryOverlay.hidden, false);
+  assert.equal(document.querySelector("[data-victory-name]").textContent, "Maya");
+  assert.equal(document.querySelector("[data-victory-fighter]").textContent, "🐉");
+  assert.match(document.querySelector("[data-victory-sheet]").textContent, /New Game/i);
   assert.ok(cells.every((cell) => cell.disabled));
+
+  document.querySelector("[data-victory-new-game]").click();
+  assert.equal(victoryOverlay.hidden, true);
+  assert.ok(cells.every((cell) => cell.textContent === ""));
   dom.window.close();
 });
 
-test("changes themes and persists the selection", async () => {
+test("uses Neon Arena as the only theme", async () => {
   const dom = await loadApp();
-  document.querySelector('[data-theme-choice="cozy"]').click();
 
-  assert.equal(document.body.dataset.theme, "cozy");
-  assert.equal(document.documentElement.dataset.theme, "cozy");
-  assert.equal(document.querySelector('[data-theme-choice="cozy"]').getAttribute("aria-pressed"), "true");
-  assert.equal(JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).theme, "cozy");
+  assert.equal(document.body.dataset.theme, "neon");
+  assert.equal(document.documentElement.dataset.theme, "neon");
+  assert.equal(document.querySelectorAll("[data-theme-choice]").length, 0);
+  assert.equal(document.querySelector(".theme-picker"), null);
+  assert.ok(document.querySelector(".game-header [data-sound-toggle]"));
+  assert.equal(JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).theme, "neon");
   dom.window.close();
 });
 

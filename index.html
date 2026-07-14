@@ -9,31 +9,18 @@
     <meta name="apple-mobile-web-app-title" content="Tic Tac Combat" />
     <meta name="description" content="A touch-friendly four-in-a-row battle for two local players." />
     <title>Tic Tac Combat</title>
-    <link rel="stylesheet" href="styles.css?v=ios-standalone-background-2" />
+    <link rel="stylesheet" href="styles.css?v=iphone16-screen-layout-6" />
   </head>
   <body data-theme="neon">
     <main class="app-shell">
-      <nav class="theme-picker" aria-label="Choose game theme">
-        <span class="theme-picker__label">Arena style</span>
-        <div class="theme-picker__options" role="group">
-          <button class="theme-option is-active" type="button" data-theme-choice="neon" aria-pressed="true">
-            <span aria-hidden="true">⚡</span> Neon
-          </button>
-          <button class="theme-option" type="button" data-theme-choice="cozy" aria-pressed="false">
-            <span aria-hidden="true">🧵</span> Cozy
-          </button>
-          <button class="theme-option" type="button" data-theme-choice="arcade" aria-pressed="false">
-            <span aria-hidden="true">👾</span> Arcade
-          </button>
-        </div>
-        <button class="sound-toggle" type="button" data-sound-toggle aria-label="Mute sounds" aria-pressed="true" title="Mute sounds">
-          <span data-sound-icon aria-hidden="true">🔊</span>
-        </button>
-      </nav>
-
       <header class="game-header">
         <p class="game-header__eyebrow">Four in a row • head to head</p>
-        <h1><span>Tic Tac</span> <strong>Combat</strong></h1>
+        <div class="game-header__title-row">
+          <h1><span>Tic Tac</span> <strong>Combat</strong></h1>
+          <button class="sound-toggle" type="button" data-sound-toggle aria-label="Mute sounds" aria-pressed="true" title="Mute sounds">
+            <span data-sound-icon aria-hidden="true">🔊</span>
+          </button>
+        </div>
       </header>
 
       <section class="scoreboard" aria-label="Players and score">
@@ -137,6 +124,44 @@
             <p id="draw-sheet-description">Great match. Ready for another?</p>
             <button class="draw-sheet__button" type="button" data-draw-next>
               <span aria-hidden="true">↻</span> Next round
+            </button>
+          </section>
+        </div>
+
+        <div class="victory-overlay" data-victory-overlay hidden>
+          <div class="victory-fx" aria-hidden="true">
+            <i class="victory-laser victory-laser--one"></i>
+            <i class="victory-laser victory-laser--two"></i>
+            <i class="victory-shard victory-shard--one"></i>
+            <i class="victory-shard victory-shard--two"></i>
+            <i class="victory-shard victory-shard--three"></i>
+            <i class="victory-shard victory-shard--four"></i>
+            <i class="victory-firework victory-firework--one"></i>
+            <i class="victory-firework victory-firework--two"></i>
+            <i class="victory-firework victory-firework--three"></i>
+            <i class="victory-firework victory-firework--four"></i>
+            <span class="victory-shockwave"></span>
+            <span class="victory-confetti" style="--x: 4%; --delay: 0ms; --drift: 42px; --spin: 560deg"></span>
+            <span class="victory-confetti" style="--x: 11%; --delay: 220ms; --drift: -28px; --spin: -620deg"></span>
+            <span class="victory-confetti" style="--x: 18%; --delay: 80ms; --drift: 54px; --spin: 740deg"></span>
+            <span class="victory-confetti" style="--x: 26%; --delay: 390ms; --drift: -48px; --spin: -540deg"></span>
+            <span class="victory-confetti" style="--x: 34%; --delay: 150ms; --drift: 34px; --spin: 680deg"></span>
+            <span class="victory-confetti" style="--x: 43%; --delay: 470ms; --drift: -30px; --spin: -760deg"></span>
+            <span class="victory-confetti" style="--x: 53%; --delay: 30ms; --drift: 36px; --spin: 610deg"></span>
+            <span class="victory-confetti" style="--x: 62%; --delay: 300ms; --drift: -52px; --spin: -700deg"></span>
+            <span class="victory-confetti" style="--x: 71%; --delay: 110ms; --drift: 46px; --spin: 780deg"></span>
+            <span class="victory-confetti" style="--x: 80%; --delay: 420ms; --drift: -35px; --spin: -580deg"></span>
+            <span class="victory-confetti" style="--x: 89%; --delay: 180ms; --drift: 31px; --spin: 650deg"></span>
+            <span class="victory-confetti" style="--x: 96%; --delay: 510ms; --drift: -46px; --spin: -730deg"></span>
+          </div>
+          <section class="victory-sheet" data-victory-sheet role="dialog" aria-modal="true" aria-labelledby="victory-sheet-title">
+            <span class="victory-sheet__scan" aria-hidden="true"></span>
+            <div class="victory-sheet__crown" aria-hidden="true">♛</div>
+            <div class="victory-sheet__fighter" data-victory-fighter aria-hidden="true">🐉</div>
+            <p class="victory-sheet__kicker">Arena champion</p>
+            <h2 id="victory-sheet-title"><span data-victory-name>Maya</span><small> wins!</small></h2>
+            <button class="victory-sheet__button" type="button" data-victory-new-game>
+              <span aria-hidden="true">↻</span> New Game
             </button>
           </section>
         </div>

@@ -2,7 +2,7 @@ import { activateJumble, createRound, fireRandomBullet, playMove } from "./game-
 import { createSoundEngine } from "./theme-sounds.js";
 
 const STORAGE_KEY = "tic-tac-combat-settings-v1";
-const THEME_COLORS = { neon: "#080b21", cozy: "#6f3f20", arcade: "#06030f" };
+const THEME_COLOR = "#080b21";
 const FIGHTERS = [
   { icon: "🐉", name: "Dragon" },
   { icon: "🦊", name: "Fox" },
@@ -30,9 +30,9 @@ const defaults = {
 function readSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || !["neon", "cozy", "arcade"].includes(saved.theme)) return structuredClone(defaults);
+    if (!saved) return structuredClone(defaults);
     return {
-      theme: saved.theme,
+      theme: "neon",
       soundEnabled: saved.soundEnabled !== false,
       players: defaults.players.map((fallback, index) => ({ ...fallback, ...saved.players?.[index] })),
     };
@@ -48,6 +48,7 @@ let draftFighters = settings.players.map((player) => player.fighter);
 let powerAnimationActive = false;
 let statusTimer = null;
 let drawSheetVisible = false;
+let victorySheetVisible = false;
 
 const cells = [...document.querySelectorAll("[data-cell]")];
 const dialog = document.querySelector("[data-fighter-dialog]");
@@ -55,6 +56,8 @@ const themeColor = document.querySelector('meta[name="theme-color"]');
 const boardElement = document.querySelector("[data-board]");
 const drawOverlay = document.querySelector("[data-draw-overlay]");
 const drawNextButton = document.querySelector("[data-draw-next]");
+const victoryOverlay = document.querySelector("[data-victory-overlay]");
+const victoryNewGameButton = document.querySelector("[data-victory-new-game]");
 const winConnection = document.querySelector("[data-win-connection]");
 const winLines = [document.querySelector("[data-win-line-glow]"), document.querySelector("[data-win-line]")];
 const winNodes = [...document.querySelectorAll("[data-win-nodes] circle")];
@@ -76,16 +79,11 @@ function saveSettings() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-function applyTheme(theme) {
-  settings.theme = theme;
-  document.body.dataset.theme = theme;
-  document.documentElement.dataset.theme = theme;
-  themeColor.content = THEME_COLORS[theme];
-  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
-    const selected = button.dataset.themeChoice === theme;
-    button.classList.toggle("is-active", selected);
-    button.setAttribute("aria-pressed", String(selected));
-  });
+function applyNeonArena() {
+  settings.theme = "neon";
+  document.body.dataset.theme = "neon";
+  document.documentElement.dataset.theme = "neon";
+  themeColor.content = THEME_COLOR;
   saveSettings();
 }
 
@@ -196,6 +194,51 @@ function renderDrawSheet() {
     drawOverlay.classList.add("is-visible");
     drawNextButton.focus({ preventScroll: true });
   });
+}
+
+function renderVictorySheet() {
+  const shouldShow = round.winner !== null;
+  if (shouldShow) {
+    const winner = settings.players[round.winner];
+    victoryOverlay.dataset.winner = String(round.winner);
+    document.querySelector("[data-victory-name]").textContent = winner.name;
+    document.querySelector("[data-victory-fighter]").textContent = winner.fighter;
+  }
+
+  if (shouldShow === victorySheetVisible) return;
+  victorySheetVisible = shouldShow;
+  document.body.classList.toggle("has-victory-sheet", shouldShow);
+
+  if (!shouldShow) {
+    victoryOverlay.classList.remove("is-visible");
+    victoryOverlay.hidden = true;
+    return;
+  }
+
+  victoryOverlay.hidden = false;
+  fitVictoryName();
+  window.requestAnimationFrame(() => {
+    if (round.winner === null) return;
+    fitVictoryName();
+    victoryOverlay.classList.add("is-visible");
+    victoryNewGameButton.focus({ preventScroll: true });
+  });
+}
+
+function fitVictoryName() {
+  const name = document.querySelector("[data-victory-name]");
+  name.style.removeProperty("font-size");
+
+  if (name.clientWidth <= 0 || name.scrollWidth <= name.clientWidth + 1) return;
+
+  let fontSize = Number.parseFloat(window.getComputedStyle(name).fontSize);
+  const minimumFontSize = 20;
+
+  for (let attempt = 0; attempt < 4 && name.scrollWidth > name.clientWidth + 1; attempt += 1) {
+    const scale = name.clientWidth / name.scrollWidth;
+    fontSize = Math.max(minimumFontSize, Math.floor(fontSize * scale * 0.97));
+    name.style.fontSize = `${fontSize}px`;
+  }
 }
 
 function clearStatusAnnouncement() {
@@ -317,6 +360,7 @@ function render() {
   renderStatus();
   renderBoard();
   renderDrawSheet();
+  renderVictorySheet();
 }
 
 function startNewRound() {
@@ -676,12 +720,9 @@ cells.forEach((cell) => {
   });
 });
 
-document.querySelectorAll("[data-theme-choice]").forEach((button) => {
-  button.addEventListener("click", () => applyTheme(button.dataset.themeChoice));
-});
-
 document.querySelector("[data-new-round]").addEventListener("click", startNewRound);
 drawNextButton.addEventListener("click", startNewRound);
+victoryNewGameButton.addEventListener("click", startNewRound);
 document.querySelector("[data-edit-players]").addEventListener("click", openPlayerDialog);
 document.querySelectorAll("[data-bullet-power]").forEach((button) => {
   button.addEventListener("click", () => launchRandomBullet(Number(button.dataset.bulletPower)));
@@ -704,10 +745,11 @@ dialog.addEventListener("close", () => {
   if (dialog.returnValue === "save") savePlayers();
 });
 
-applyTheme(settings.theme);
+applyNeonArena();
 updateSoundButton();
 renderFighterOptions();
 render();
 window.addEventListener("resize", () => {
   if (round.winningLine.length) renderWinConnection();
+  if (round.winner !== null) fitVictoryName();
 });

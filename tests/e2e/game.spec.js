@@ -26,24 +26,54 @@ test("plays a winning round, increments the score, and connects the winning cell
   await expect(page.locator("[data-win-line]")).toHaveAttribute("x2", /.+/);
   await expect(cells.nth(7)).toBeDisabled();
 
-  await page.locator("[data-new-round]").click();
+  const victoryOverlay = page.locator("[data-victory-overlay]");
+  await expect(victoryOverlay).toBeVisible();
+  await expect(page.locator("[data-victory-name]")).toHaveText("Maya");
+  await expect(page.locator("[data-victory-fighter]")).toHaveText("🐉");
+  await expect(page.locator("[data-victory-new-game]")).toBeFocused();
+  await expect(page.locator(".victory-laser").first()).toBeVisible();
+  await expect(page.locator(".victory-firework").first()).toBeVisible();
+
+  await page.locator("[data-victory-new-game]").click();
   await expect(page.locator("[data-status]")).toContainText("Leo’s turn");
   await expect(cells.nth(0)).toBeEmpty();
   await expect(page.locator("[data-win-connection]")).toBeHidden();
+  await expect(victoryOverlay).toBeHidden();
 });
 
-test("switches and remembers all three themes", async ({ page }) => {
-  for (const theme of ["cozy", "arcade", "neon"]) {
-    await page.locator(`[data-theme-choice="${theme}"]`).click();
-    await expect(page.locator("body")).toHaveAttribute("data-theme", theme);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    expect(await page.locator("html").evaluate((element) => getComputedStyle(element).backgroundImage)).not.toBe("none");
+test("fits a maximum-length winner name without truncating it", async ({ page }) => {
+  await page.locator("[data-edit-players]").click();
+  await page.locator('[data-name-input="0"]').fill("The Hacker 123");
+  await page.locator("[data-save-players]").click();
+
+  const cells = page.locator("[data-cell]");
+  for (const index of [0, 4, 1, 5, 2, 6, 3]) {
+    await cells.nth(index).click();
   }
 
-  await page.locator('[data-theme-choice="cozy"]').click();
+  const winnerName = page.locator("[data-victory-name]");
+  await expect(winnerName).toHaveText("The Hacker 123");
+  await expect(winnerName).toBeVisible();
+  const measurements = await winnerName.evaluate((element) => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(measurements.scrollWidth).toBeLessThanOrEqual(measurements.clientWidth + 1);
+});
+
+test("uses Neon Arena as the only theme and migrates old preferences", async ({ page }) => {
+  await page.evaluate(() => {
+    const settings = JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1"));
+    localStorage.setItem("tic-tac-combat-settings-v1", JSON.stringify({ ...settings, theme: "cozy" }));
+  });
   await page.reload();
-  await expect(page.locator("body")).toHaveAttribute("data-theme", "cozy");
-  await expect(page.locator('[data-theme-choice="cozy"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "neon");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "neon");
+  await expect(page.locator("[data-theme-choice]")).toHaveCount(0);
+  await expect(page.locator(".theme-picker")).toHaveCount(0);
+  await expect(page.locator(".game-header [data-sound-toggle]")).toBeVisible();
+  expect(await page.locator("html").evaluate((element) => getComputedStyle(element).backgroundImage)).not.toBe("none");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).theme)).toBe("neon");
 });
 
 test("toggles and remembers sound preferences", async ({ page }) => {
@@ -197,7 +227,6 @@ test("keeps the Jumble flight animation isolated across Random Bullet edge cases
 
   // The opponent, rather than the activating player, is holding the Bullet.
   await page.reload();
-  await page.locator('[data-theme-choice="cozy"]').click();
   cells = page.locator("[data-cell]");
   await cells.nth(4).click();
   await cells.nth(0).click();
@@ -210,7 +239,6 @@ test("keeps the Jumble flight animation isolated across Random Bullet edge cases
 
   // The activating player already fired the collected Bullet.
   await page.reload();
-  await page.locator('[data-theme-choice="arcade"]').click();
   cells = page.locator("[data-cell]");
   await cells.nth(0).click();
   await waitForPickup();
@@ -307,6 +335,9 @@ test("fits without scrolling, blocks double-tap zoom, and keeps controls touch f
       window.scrollTo(0, 100);
       const shell = document.querySelector(".app-shell");
       const actions = document.querySelector(".actions").getBoundingClientRect();
+      const battlePanel = document.querySelector(".battle-panel").getBoundingClientRect();
+      const playerCard = document.querySelector(".player-card").getBoundingClientRect();
+      const powerTray = document.querySelector(".power-up-tray").getBoundingClientRect();
       return {
         viewportWidth: document.documentElement.clientWidth,
         viewportHeight: document.documentElement.clientHeight,
@@ -315,6 +346,8 @@ test("fits without scrolling, blocks double-tap zoom, and keeps controls touch f
         shellClientHeight: shell.clientHeight,
         shellScrollHeight: shell.scrollHeight,
         actionsBottom: actions.bottom,
+        battleBottomGap: innerHeight - battlePanel.bottom,
+        powerTrayWidthRatio: powerTray.width / playerCard.width,
         scrollY: window.scrollY,
         htmlTouchAction: getComputedStyle(document.documentElement).touchAction,
         bodyOverflow: getComputedStyle(document.body).overflow,
@@ -329,6 +362,10 @@ test("fits without scrolling, blocks double-tap zoom, and keeps controls touch f
     expect(measurements.documentHeight).toBeLessThanOrEqual(measurements.viewportHeight);
     expect(measurements.shellScrollHeight).toBeLessThanOrEqual(measurements.shellClientHeight);
     expect(measurements.actionsBottom).toBeLessThanOrEqual(measurements.viewportHeight);
+    if (viewport.width <= 560) {
+      expect(measurements.battleBottomGap).toBeLessThanOrEqual(16);
+      expect(measurements.powerTrayWidthRatio).toBeGreaterThanOrEqual(0.85);
+    }
     expect(measurements.scrollY).toBe(0);
     expect(measurements.htmlTouchAction).toBe("manipulation");
     expect(measurements.bodyOverflow).toBe("hidden");
@@ -403,17 +440,14 @@ test("fits without scrolling, blocks double-tap zoom, and keeps controls touch f
   expect(standaloneCanvas.bodyBottom).toBe(standaloneCanvas.viewportHeight);
   expect(standaloneCanvas.scrollY).toBe(0);
 
-  for (const theme of ["neon", "cozy", "arcade"]) {
-    await page.locator(`[data-theme-choice="${theme}"]`).click();
-    const themedCanvas = await page.locator("html").evaluate((root) => ({
-      theme: root.dataset.theme,
-      height: root.getBoundingClientRect().height,
-      rootBackground: getComputedStyle(root).backgroundImage,
-      bodyBackground: getComputedStyle(document.body).backgroundImage,
-    }));
-    expect(themedCanvas.theme).toBe(theme);
-    expect(themedCanvas.height).toBe(standaloneCanvas.viewportHeight);
-    expect(themedCanvas.rootBackground).not.toBe("none");
-    expect(themedCanvas.bodyBackground).not.toBe("none");
-  }
+  const themedCanvas = await page.locator("html").evaluate((root) => ({
+    theme: root.dataset.theme,
+    height: root.getBoundingClientRect().height,
+    rootBackground: getComputedStyle(root).backgroundImage,
+    bodyBackground: getComputedStyle(document.body).backgroundImage,
+  }));
+  expect(themedCanvas.theme).toBe("neon");
+  expect(themedCanvas.height).toBe(standaloneCanvas.viewportHeight);
+  expect(themedCanvas.rootBackground).not.toBe("none");
+  expect(themedCanvas.bodyBackground).not.toBe("none");
 });
