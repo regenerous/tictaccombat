@@ -6,11 +6,17 @@
 
 A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad, or browser.
 
-<img src="docs/assets/gameplay.gif" alt="Animated Tic Tac Combat match ending with four connected dragon emoji" width="620">
+<table>
+  <tr>
+    <td><img src="docs/assets/v1-neon-arena.png" alt="Tic Tac Combat Neon Arena on an iPhone-sized screen" width="300"></td>
+    <td><img src="docs/assets/v1-victory.png" alt="Tic Tac Combat animated champion card showing Maya as the winner" width="300"></td>
+  </tr>
+</table>
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Tests](https://img.shields.io/badge/Automated_Tests-43_Passing-25c2a0?style=for-the-badge)
+![Release](https://img.shields.io/badge/Release-v1.0.0-23e5ff?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Automated_Tests-45_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 
 </div>
@@ -19,33 +25,23 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 - **4 × 4 arena** — connect four horizontally, vertically, or diagonally to win.
 - **Emoji fighters** — choose from dragons, foxes, rockets, aliens, pizza, crowns, and more.
-- **Three complete themes** — every arena has its own colors, shapes, effects, and personality.
-- **Theme-aware sound** — synth zaps in Neon, warm wooden taps in Cozy, and 8-bit blips in Arcade.
-- **Big finishing moves** — winning fighters are joined by an animated glowing connection.
+- **Neon Arena** — one focused visual identity built around cyan, magenta, holographic effects, and a touch-first combat layout.
+- **Champion-card finale** — every win triggers lasers, impact shards, fireworks, confetti, a crowned fighter portrait, and the winner's full name.
+- **Long-name support** — maximum-length fighter names automatically resize to remain readable on the victory screen.
+- **Combat sound design** — synth impacts, pickups, launches, explosions, shuffles, and victory chords with a persistent mute control beside the title.
+- **Big finishing moves** — winning fighters are joined by an animated glowing connection before the victory card arrives.
 - **Impact effects** — every move lands with a ring, particle burst, animation, and sound.
 - **Clear draw flow** — a themed bottom sheet celebrates a tied round and offers an immediate rematch.
 - **Random Bullet power-ups** — discover hidden ammunition, then launch it at a completely unpredictable square.
 - **Jumble power-up** — unleash a full-arena vortex that sends every fighter to a new random square.
-- **Persistent battles** — names, fighters, scores, theme, and sound preference survive page reloads.
-- **Made for touch** — responsive controls, safe-area support, and tested iPhone/iPad target sizes.
+- **Roomy power-up trays** — each player gets a full-width inventory beneath their fighter, name, and win count.
+- **Persistent battles** — names, fighters, scores, and sound preference survive page reloads.
+- **Made for touch** — responsive controls, safe-area support, full-height iPhone 16 spacing, and tested iPhone/iPad target sizes.
 - **No runtime dependencies** — the included server uses only Node.js.
 
-## 🎨 Choose your arena
+## ⚡ Neon Arena
 
-<table>
-  <tr>
-    <td align="center"><strong>⚡ Neon Arena</strong></td>
-    <td align="center"><strong>🧵 Cozy Tabletop</strong></td>
-    <td align="center"><strong>👾 Retro Arcade</strong></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/theme-neon.png" alt="Neon Arena theme" width="280"></td>
-    <td><img src="docs/assets/theme-cozy.png" alt="Cozy Tabletop theme" width="280"></td>
-    <td><img src="docs/assets/theme-arcade.png" alt="Retro Arcade theme" width="280"></td>
-  </tr>
-</table>
-
-Switch themes at any time—even in the middle of a round. Your selection is saved automatically.
+Tic Tac Combat 1.0 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
 
 ## 🚀 Quick start
 
@@ -158,13 +154,12 @@ Use the first private-network address shown, normally beginning with `192.168.` 
 ## 🎮 How to play
 
 1. Tap **Fighters** to name both players and choose two different emoji.
-2. Select **Neon**, **Cozy**, or **Arcade** at the top.
-3. Take turns claiming empty squares.
-4. If a power-up appears in the tray beneath your name, tap it during your turn to activate it.
-5. Connect four fighters across, down, or diagonally.
-6. Tap **New Round** for a rematch; the other player starts the next battle.
+2. Take turns claiming empty squares.
+3. If a power-up appears in the full-width tray beneath your fighter and Wins count, tap it during your turn to activate it.
+4. Connect four fighters across, down, or diagonally.
+5. Celebrate the champion, then tap **New Game** on the victory card for a rematch.
 
-Numeric win scores remain across rounds and browser reloads. Use **Fighters → Reset scores** to start a fresh tournament. The speaker button turns all effects on or off and remembers that preference.
+Numeric win scores remain across rounds and browser reloads. Use **Fighters → Reset scores** to start a fresh tournament. The speaker button beside the Tic Tac Combat title turns all effects on or off and remembers that preference.
 
 ### 💥 Random Bullet rules
 
@@ -218,7 +213,7 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
-The 43 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, animated power-ups and win connections, sound preferences, theme persistence, responsive widths, and touch-target sizing.
+The 45 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, the champion-card victory flow, maximum-length winner names, Neon-only settings migration, full-width power-up trays, responsive screen use, sound preferences, and touch-target sizing.
 
 ## 🧱 Project map
 
@@ -230,10 +225,10 @@ tictaccombat/
 │   ├── app-dom.test.js   Browser-DOM interaction tests
 │   └── game-logic.test.js
 ├── index.html            Accessible application structure
-├── styles.css            Responsive layout, effects, and three themes
+├── styles.css            Responsive Neon Arena layout and effects
 ├── game.js               UI, players, scoring, effects, and persistence
 ├── game-logic.js         Game rules, hidden pickups, and random targeting
-├── theme-sounds.js       Web Audio sound design for every theme
+├── theme-sounds.js       Web Audio combat sound design
 └── server.js             Dependency-free local-network server
 ```
 
@@ -253,6 +248,6 @@ The original design mockups live in the local `screenshots/` folder and are inte
 
 <div align="center">
 
-**Pick a fighter. Choose an arena. Connect four.**
+**Pick a fighter. Enter the Neon Arena. Connect four.**
 
 </div>
