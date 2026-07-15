@@ -15,7 +15,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v1.1.0-23e5ff?style=for-the-badge)
+![Release](https://img.shields.io/badge/Release-v1.2.0-23e5ff?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/Automated_Tests-51_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 

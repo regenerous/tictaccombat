@@ -1136,6 +1136,201 @@ input:focus-visible {
   box-shadow: 0 2px 0 #087d9e, 0 0 18px rgba(35, 229, 255, 0.55);
 }
 
+.setup-overlay {
+  --setup-one: var(--p1);
+  --setup-two: var(--p2);
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 42%, rgba(var(--p1-rgb), 0.2), transparent 34%),
+    radial-gradient(circle at 68% 58%, rgba(var(--p2-rgb), 0.18), transparent 34%),
+    rgba(2, 4, 17, 0.76);
+  backdrop-filter: blur(5px) brightness(0.68) saturate(1.25);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.setup-overlay::before {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(var(--p1-rgb), 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--p2-rgb), 0.045) 1px, transparent 1px);
+  background-size: 34px 34px;
+  content: "";
+  pointer-events: none;
+}
+
+.setup-overlay[hidden] {
+  display: none !important;
+}
+
+.setup-overlay.is-visible {
+  opacity: 1;
+}
+
+body.has-setup-prompt {
+  overflow: hidden;
+}
+
+.setup-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(88vw, 460px);
+  padding: clamp(25px, 5vh, 38px) clamp(23px, 6vw, 40px) clamp(22px, 4vh, 32px);
+  overflow: hidden;
+  border: 4px solid var(--setup-one);
+  color: #fff;
+  background:
+    linear-gradient(135deg, rgba(var(--p1-rgb), 0.24), transparent 38%),
+    linear-gradient(315deg, rgba(var(--p2-rgb), 0.22), transparent 40%),
+    rgba(3, 7, 27, 0.98);
+  box-shadow:
+    0 0 0 3px rgba(3, 7, 27, 0.96),
+    0 0 0 7px var(--setup-two),
+    -12px 0 42px rgba(var(--p1-rgb), 0.45),
+    12px 0 42px rgba(var(--p2-rgb), 0.4),
+    0 30px 80px rgba(0, 0, 0, 0.72);
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(34px) scale(0.72) rotate(-2deg);
+}
+
+.setup-overlay.is-visible .setup-sheet {
+  animation: victory-sheet-slam 760ms cubic-bezier(.16, .9, .24, 1.22) 120ms both;
+}
+
+.setup-sheet__fighters {
+  position: relative;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setup-sheet__fighters span {
+  width: clamp(82px, 23vw, 108px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgba(4, 9, 31, 0.98);
+  box-shadow: 0 0 0 4px var(--setup-one), 0 0 25px var(--setup-one);
+  font-size: clamp(3.5rem, 15vw, 5rem);
+  line-height: 1;
+}
+
+.setup-sheet__fighters span:last-child {
+  box-shadow: 0 0 0 4px var(--setup-two), 0 0 25px var(--setup-two);
+}
+
+.setup-sheet__fighters i {
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  margin-inline: -7px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #11143c;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 950;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.46);
+}
+
+.setup-sheet__kicker,
+.setup-sheet__hint {
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.setup-sheet__kicker {
+  color: #ffd84d;
+  font-size: clamp(0.7rem, 2.5vw, 0.84rem);
+}
+
+.setup-sheet h2 {
+  margin: 3px 0 8px;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 12vw, 4.5rem);
+  font-style: italic;
+  letter-spacing: 0.025em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-shadow: -3px 0 0 var(--setup-one), 3px 0 0 var(--setup-two), 0 0 18px #fff;
+}
+
+.setup-sheet > p:not(.setup-sheet__kicker):not(.setup-sheet__hint) {
+  max-width: 330px;
+  margin: 0 auto 22px;
+  color: #dce5f7;
+  font-size: clamp(0.94rem, 3.7vw, 1.08rem);
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+.setup-sheet__button {
+  width: min(100%, 330px);
+  min-height: 68px;
+  padding: 0 22px;
+  border: 2px solid #fff;
+  border-radius: 17px;
+  color: #160018;
+  background: linear-gradient(100deg, var(--setup-one), #fff 48%, var(--setup-two));
+  font-family: var(--display);
+  font-size: clamp(1.35rem, 5.8vw, 1.8rem);
+  font-weight: 950;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  box-shadow: 0 7px 0 #76115e, 0 0 18px rgba(255, 255, 255, 0.72), 0 0 38px rgba(var(--p2-rgb), 0.7);
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: setup-fighters-pulse 1050ms ease-in-out infinite alternate;
+}
+
+.setup-sheet__button span {
+  margin-right: 7px;
+}
+
+.setup-sheet__button:active {
+  box-shadow: 0 2px 0 #76115e, 0 0 15px rgba(255, 255, 255, 0.7);
+}
+
+.setup-sheet__hint {
+  margin-top: 17px;
+  color: #8eeeff;
+  font-size: 0.66rem;
+  animation: setup-hint-bob 750ms ease-in-out infinite alternate;
+}
+
+.setup-sheet__scan {
+  position: absolute;
+  inset-inline: 10px;
+  top: -12%;
+  height: 3px;
+  background: #fff;
+  box-shadow: 0 0 8px #fff, 0 0 20px var(--setup-one), 0 0 42px var(--setup-two);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.setup-overlay.is-visible .setup-sheet__scan {
+  animation: victory-card-scan 1700ms cubic-bezier(.2, .65, .25, 1) 700ms 2 both;
+}
+
 .victory-overlay {
   --victory-color: var(--p1);
   --victory-rgb: var(--p1-rgb);
@@ -2318,6 +2513,16 @@ body[data-theme="arcade"] .action-button {
   100% { opacity: 1; transform: translateX(-50%) rotate(-8deg) scale(1); }
 }
 
+@keyframes setup-fighters-pulse {
+  from { filter: brightness(0.92); box-shadow: 0 7px 0 #76115e, 0 0 12px rgba(255, 255, 255, 0.55), 0 0 24px rgba(var(--p2-rgb), 0.52); }
+  to { filter: brightness(1.18); box-shadow: 0 7px 0 #76115e, 0 0 30px #fff, 0 0 58px rgba(var(--p2-rgb), 0.95); }
+}
+
+@keyframes setup-hint-bob {
+  from { transform: translateY(2px); opacity: 0.68; }
+  to { transform: translateY(-3px); opacity: 1; }
+}
+
 @keyframes bullet-ready {
   from { filter: brightness(1); box-shadow: 0 0 8px var(--bullet-energy); }
   to { filter: brightness(1.28); box-shadow: 0 0 22px var(--bullet-energy); }
@@ -3067,6 +3272,41 @@ body[data-theme="arcade"] .action-button {
   .victory-sheet__button {
     min-height: 48px;
     margin-top: 8px;
+  }
+
+  .setup-sheet {
+    padding: 16px 18px 15px;
+  }
+
+  .setup-sheet__fighters {
+    margin-bottom: 10px;
+  }
+
+  .setup-sheet__fighters span {
+    width: 72px;
+    font-size: 3rem;
+  }
+
+  .setup-sheet__fighters i {
+    width: 42px;
+    height: 42px;
+    font-size: 0.95rem;
+  }
+
+  .setup-sheet h2 {
+    font-size: 2.7rem;
+  }
+
+  .setup-sheet > p:not(.setup-sheet__kicker):not(.setup-sheet__hint) {
+    margin-bottom: 13px;
+  }
+
+  .setup-sheet__button {
+    min-height: 54px;
+  }
+
+  .setup-sheet__hint {
+    margin-top: 10px;
   }
 }
 

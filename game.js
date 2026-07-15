@@ -32,9 +32,14 @@ function readSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return structuredClone(defaults);
+    const hasCustomizedNames = defaults.players.some((fallback, index) => {
+      const savedPlayer = saved.players?.[index];
+      return typeof savedPlayer?.name === "string" && savedPlayer.name !== fallback.name;
+    });
     return {
       theme: "neon",
       soundEnabled: saved.soundEnabled !== false,
+      fightersConfigured: saved.fightersConfigured === true || hasCustomizedNames,
       players: defaults.players.map((fallback, index) => ({ ...fallback, ...saved.players?.[index] })),
     };
   } catch {
@@ -53,7 +58,10 @@ let victorySheetVisible = false;
 let tornadoTargetingPlayer = null;
 
 const cells = [...document.querySelectorAll("[data-cell]")];
+const appShell = document.querySelector(".app-shell");
 const dialog = document.querySelector("[data-fighter-dialog]");
+const setupOverlay = document.querySelector("[data-setup-overlay]");
+const setupFightersButton = document.querySelector("[data-setup-fighters]");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const boardElement = document.querySelector("[data-board]");
 const drawOverlay = document.querySelector("[data-draw-overlay]");
@@ -79,6 +87,24 @@ window.addEventListener("pageshow", syncStandaloneMode);
 
 function saveSettings() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+function showSetupPrompt() {
+  setupOverlay.hidden = false;
+  appShell.inert = true;
+  document.body.classList.add("has-setup-prompt");
+  window.requestAnimationFrame(() => {
+    if (settings.fightersConfigured || setupOverlay.hidden) return;
+    setupOverlay.classList.add("is-visible");
+    setupFightersButton.focus({ preventScroll: true });
+  });
+}
+
+function hideSetupPrompt() {
+  setupOverlay.classList.remove("is-visible");
+  setupOverlay.hidden = true;
+  appShell.inert = false;
+  document.body.classList.remove("has-setup-prompt");
 }
 
 function applyNeonArena() {
@@ -883,14 +909,17 @@ function renderFighterOptions() {
   });
 }
 
-function openPlayerDialog() {
+function openPlayerDialog(fromSetupPrompt = false) {
   if (powerAnimationActive) return;
+  if (fromSetupPrompt) hideSetupPrompt();
   const wasChoosingTornadoColumn = tornadoTargetingPlayer !== null;
   tornadoTargetingPlayer = null;
   setTornadoHoveredColumn();
   if (wasChoosingTornadoColumn) render();
   draftFighters = settings.players.map((player) => player.fighter);
   renderFighterOptions();
+  dialog.returnValue = "";
+  dialog.dataset.setupFlow = String(fromSetupPrompt);
   dialog.showModal();
 }
 
@@ -901,6 +930,8 @@ function savePlayers() {
     const value = document.querySelector(`[data-name-input="${index}"]`).value.trim();
     return { ...player, name: value || `Player ${index + 1}`, fighter: draftFighters[index] };
   });
+  settings.fightersConfigured = true;
+  hideSetupPrompt();
   saveSettings();
   round = createRound(startingPlayer);
   render();
@@ -955,7 +986,8 @@ cells.forEach((cell) => {
 document.querySelector("[data-new-round]").addEventListener("click", startNewRound);
 drawNextButton.addEventListener("click", startNewRound);
 victoryNewGameButton.addEventListener("click", startNewRound);
-document.querySelector("[data-edit-players]").addEventListener("click", openPlayerDialog);
+document.querySelector("[data-edit-players]").addEventListener("click", () => openPlayerDialog());
+setupFightersButton.addEventListener("click", () => openPlayerDialog(true));
 document.querySelectorAll("[data-bullet-power]").forEach((button) => {
   button.addEventListener("click", () => launchRandomBullet(Number(button.dataset.bulletPower)));
 });
@@ -983,13 +1015,20 @@ document.querySelector("[data-reset-scores]").addEventListener("click", () => {
   renderPlayers();
 });
 dialog.addEventListener("close", () => {
-  if (dialog.returnValue === "save") savePlayers();
+  const wasSetupFlow = dialog.dataset.setupFlow === "true";
+  if (dialog.returnValue === "save") {
+    savePlayers();
+  } else if (wasSetupFlow && !settings.fightersConfigured) {
+    showSetupPrompt();
+  }
+  dialog.dataset.setupFlow = "false";
 });
 
 applyNeonArena();
 updateSoundButton();
 renderFighterOptions();
 render();
+if (!settings.fightersConfigured) showSetupPrompt();
 window.addEventListener("resize", () => {
   if (round.winningLine.length) renderWinConnection();
   if (round.winner !== null) fitVictoryName();

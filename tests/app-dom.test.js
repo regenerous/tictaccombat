@@ -85,6 +85,31 @@ test("opens fighter setup and resets the board after saving changes", async () =
   dom.window.close();
 });
 
+test("prompts for fighter setup until both players are saved", async () => {
+  const dom = await loadApp();
+  const overlay = document.querySelector("[data-setup-overlay]");
+  const dialog = document.querySelector("[data-fighter-dialog]");
+
+  assert.equal(overlay.hidden, false);
+  assert.match(overlay.textContent, /Give both players a name and choose their objects/i);
+  document.querySelector("[data-setup-fighters]").click();
+  assert.equal(overlay.hidden, true);
+  assert.equal(dialog.open, true);
+
+  dialog.returnValue = "cancel";
+  dialog.dispatchEvent(new Event("close"));
+  assert.equal(overlay.hidden, false);
+
+  document.querySelector("[data-setup-fighters]").click();
+  document.querySelector('[data-name-input="0"]').value = "Nova";
+  dialog.returnValue = "save";
+  dialog.dispatchEvent(new Event("close"));
+
+  assert.equal(overlay.hidden, true);
+  assert.equal(JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).fightersConfigured, true);
+  dom.window.close();
+});
+
 test("consumes Jumble once and restores controls when animations are unavailable", async () => {
   const originalRandom = Math.random;
   Math.random = () => 0;
