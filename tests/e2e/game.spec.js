@@ -2,8 +2,46 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("tic-tac-combat-settings-v1", JSON.stringify({
+      theme: "neon",
+      soundEnabled: true,
+      fightersConfigured: true,
+      players: [
+        { name: "Maya", fighter: "🐉", score: 0 },
+        { name: "Leo", fighter: "🦊", score: 0 },
+      ],
+    }));
+  });
+  await page.reload();
+});
+
+test("prompts first-time players to name and choose their fighters", async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+
+  const overlay = page.locator("[data-setup-overlay]");
+  const fightersButton = page.locator("[data-setup-fighters]");
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText("Give both players a name and choose their objects");
+  await expect(fightersButton).toBeFocused();
+  await expect(fightersButton).toHaveCSS("animation-name", "setup-fighters-pulse");
+
+  await fightersButton.click();
+  await expect(page.locator("[data-fighter-dialog]")).toBeVisible();
+  await page.locator('[data-name-input="0"]').fill("Nova");
+  await page.locator('[data-name-input="1"]').fill("Blaze");
+  await page.locator('[data-fighter-options="0"] button[aria-label="Rocket"]').click();
+  await page.locator('[data-fighter-options="1"] button[aria-label="Alien"]').click();
+  await page.locator("[data-save-players]").click();
+
+  await expect(overlay).toBeHidden();
+  await expect(page.locator('[data-player-name="0"]')).toHaveText("Nova");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tic-tac-combat-settings-v1")).fightersConfigured)).toBe(true);
+
+  await page.reload();
+  await expect(overlay).toBeHidden();
 });
 
 test("plays a winning round, increments the score, and connects the winning cells", async ({ page }) => {

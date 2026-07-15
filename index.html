@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="Tic Tac Combat" />
     <meta name="description" content="A touch-friendly four-in-a-row battle for two local players." />
     <title>Tic Tac Combat</title>
-    <link rel="stylesheet" href="styles.css?v=tornado-power-up-1" />
+    <link rel="stylesheet" href="styles.css?v=fighter-setup-1" />
   </head>
   <body data-theme="neon">
     <main class="app-shell">
@@ -185,6 +185,24 @@
       </section>
 
     </main>
+
+    <div class="setup-overlay" data-setup-overlay hidden>
+      <section class="setup-sheet" role="dialog" aria-modal="true" aria-labelledby="setup-sheet-title" aria-describedby="setup-sheet-description">
+        <span class="setup-sheet__scan" aria-hidden="true"></span>
+        <div class="setup-sheet__fighters" aria-hidden="true">
+          <span>🐉</span>
+          <i>VS</i>
+          <span>🦊</span>
+        </div>
+        <p class="setup-sheet__kicker">Before you battle</p>
+        <h2 id="setup-sheet-title">Make it yours</h2>
+        <p id="setup-sheet-description">Give both players a name and choose their objects.</p>
+        <button class="setup-sheet__button" type="button" data-setup-fighters>
+          <span aria-hidden="true">✎</span> Fighters
+        </button>
+        <p class="setup-sheet__hint" aria-hidden="true">↑ Tap here to get started</p>
+      </section>
+    </div>
 
     <dialog class="fighter-dialog" data-fighter-dialog aria-labelledby="fighter-dialog-title">
       <form method="dialog" class="fighter-dialog__panel">
