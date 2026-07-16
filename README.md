@@ -15,7 +15,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=111)
 ![Node](https://img.shields.io/badge/Node.js-18%2B-5fa04e?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Release](https://img.shields.io/badge/Release-v1.2.0-23e5ff?style=for-the-badge)
+![Release](https://img.shields.io/badge/Release-v1.2.1-23e5ff?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/Automated_Tests-51_Passing-25c2a0?style=for-the-badge)
 ![Devices](https://img.shields.io/badge/Designed_for-iPhone_%26_iPad-8b5cf6?style=for-the-badge&logo=apple&logoColor=white)
 
@@ -42,7 +42,7 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 ## ⚡ Neon Arena
 
-Tic Tac Combat 1.1 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
+Tic Tac Combat 1.2 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
 
 ## 🚀 Quick start
 
@@ -72,9 +72,41 @@ cd tictaccombat
 npm start
 ```
 
-Keep PowerShell open while playing. If Windows Firewall asks, allow Node.js on **Private networks**.
+That command runs the server in the foreground. Keep PowerShell open while playing, or use the background instructions below. If Windows Firewall asks, allow Node.js on **Private networks**.
 
-### 3. Find the Windows computer's address
+### 3. Run in the background and stop it later
+
+From the `tictaccombat` folder, start Node in a hidden background process, write its output to log files, and save its process ID:
+
+```powershell
+$server = Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory $PWD -WindowStyle Hidden -RedirectStandardOutput "tictaccombat.log" -RedirectStandardError "tictaccombat-error.log" -PassThru
+$server.Id | Set-Content "tictaccombat.pid"
+```
+
+PowerShell can now be closed. To confirm that the saved process is still running later, return to the same folder and run:
+
+```powershell
+$serverPid = Get-Content ".\tictaccombat.pid"
+Get-Process -Id $serverPid
+```
+
+If the PID file is missing, find the process listening on port `8080`:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8080 -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess
+```
+
+Stop the saved server and remove its PID file:
+
+```powershell
+$serverPid = Get-Content ".\tictaccombat.pid"
+Stop-Process -Id $serverPid
+Remove-Item ".\tictaccombat.pid"
+```
+
+If it does not stop normally, rerun `Stop-Process` with `-Force`. When using the port lookup instead, pass its `OwningProcess` value to `Stop-Process -Id` after confirming it is the Node server you intend to stop.
+
+### 4. Find the Windows computer's address
 
 ```powershell
 ipconfig
@@ -98,9 +130,37 @@ cd tictaccombat
 npm start
 ```
 
-Keep Terminal open while playing. If macOS asks whether Node may accept incoming connections, choose **Allow**.
+That command runs the server in the foreground. Keep Terminal open while playing, or use the background instructions below. If macOS asks whether Node may accept incoming connections, choose **Allow**.
 
-### 3. Find the Mac's Wi-Fi address
+### 3. Run in the background and stop it later
+
+From the `tictaccombat` folder, use `nohup` to keep Node running after Terminal closes. This also saves the process ID and writes server output to `tictaccombat.log`:
+
+```sh
+nohup node server.js > tictaccombat.log 2>&1 & echo $! > tictaccombat.pid
+```
+
+To confirm that the saved process is still running later, return to the same folder and run:
+
+```sh
+ps -p "$(cat tictaccombat.pid)" -o pid=,command=
+```
+
+If the PID file is missing, find the process listening on port `8080`:
+
+```sh
+lsof -nP -iTCP:8080 -sTCP:LISTEN
+```
+
+Stop the saved server and remove its PID file:
+
+```sh
+kill "$(cat tictaccombat.pid)" && rm tictaccombat.pid
+```
+
+If it does not stop normally, use `kill -9 "$(cat tictaccombat.pid)"` only as a last resort, then remove the PID file.
+
+### 4. Find the Mac's Wi-Fi address
 
 ```sh
 ipconfig getifaddr en0
@@ -127,13 +187,41 @@ cd tictaccombat
 npm start
 ```
 
-Keep the terminal open while playing. If a firewall is enabled, allow TCP port `8080`. For systems using UFW:
+That command runs the server in the foreground. Keep the terminal open while playing, or use the background instructions below. If a firewall is enabled, allow TCP port `8080`. For systems using UFW:
 
 ```sh
 sudo ufw allow 8080/tcp
 ```
 
-### 3. Find the Linux computer's address
+### 3. Run in the background and stop it later
+
+From the `tictaccombat` folder, use `nohup` to keep Node running after the terminal closes. This also saves the process ID and writes server output to `tictaccombat.log`:
+
+```sh
+nohup node server.js > tictaccombat.log 2>&1 & echo $! > tictaccombat.pid
+```
+
+To confirm that the saved process is still running later, return to the same folder and run:
+
+```sh
+ps -p "$(cat tictaccombat.pid)" -o pid=,cmd=
+```
+
+If the PID file is missing, find the process listening on port `8080`:
+
+```sh
+ss -ltnp 'sport = :8080'
+```
+
+Some distributions require `sudo` before `ss` to show the owning process. Stop the saved server and remove its PID file with:
+
+```sh
+kill "$(cat tictaccombat.pid)" && rm tictaccombat.pid
+```
+
+If it does not stop normally, use `kill -9 "$(cat tictaccombat.pid)"` only as a last resort, then remove the PID file.
+
+### 4. Find the Linux computer's address
 
 ```sh
 hostname -I
