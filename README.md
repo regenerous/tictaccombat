@@ -52,7 +52,7 @@ The game is published as a static web app on GitHub Pages:
 
 Open that address in Safari on iPhone or iPad. No App Store install is required. For a full-screen launcher, tap **Share → Add to Home Screen**.
 
-GitHub Pages must use **Settings → Pages → Source: GitHub Actions**. After that, every push to `main` rebuilds and deploys the site.
+GitHub Pages must be enabled first: **Settings → Pages → Source: GitHub Actions**. After that, every push to `main` rebuilds and deploys the site. The first deploy cannot succeed until that source is selected.
 
 ## 🚀 Quick start
 

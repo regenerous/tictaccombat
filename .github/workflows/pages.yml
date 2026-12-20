@@ -23,7 +23,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # configure-pages talks to the Pages API, which 404s until Pages is enabled.
+      # Pull requests only need to prove the static build; deploys still use the
+      # standard configure/upload/deploy flow on main.
       - name: Setup Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Setup Node.js
