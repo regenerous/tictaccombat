@@ -44,6 +44,16 @@ A fast, flashy 4 × 4 strategy game made for two players sharing an iPhone, iPad
 
 Tic Tac Combat 1.2 uses a single Neon Arena presentation so the game, power-ups, sounds, and victory celebration feel like one cohesive experience. The responsive layout fills modern iPhone screens without scrolling while keeping every board cell and control touch friendly.
 
+## 🌐 Play online
+
+The game is published as a static web app on GitHub Pages:
+
+**[https://regenerous.github.io/tictaccombat/](https://regenerous.github.io/tictaccombat/)**
+
+Open that address in Safari on iPhone or iPad. No App Store install is required. For a full-screen launcher, tap **Share → Add to Home Screen**.
+
+GitHub Pages must use **Settings → Pages → Source: GitHub Actions**. After that, every push to `main` rebuilds and deploys the site.
+
 ## 🚀 Quick start
 
 You need [Node.js 18 or newer](https://nodejs.org/) and a terminal. No package installation is required to play.
@@ -237,6 +247,8 @@ Use the first private-network address shown, normally beginning with `192.168.` 
 4. Visit `http://COMPUTER-IP:8080`, replacing `COMPUTER-IP` with the address found above—for example, `http://192.168.1.25:8080`.
 5. Optional: tap **Share → Add to Home Screen** for an app-like launcher.
 
+You can skip the local server and open the hosted game instead: [https://regenerous.github.io/tictaccombat/](https://regenerous.github.io/tictaccombat/).
+
 > [!TIP]
 > Guest Wi-Fi networks often prevent devices from seeing one another. Use the main Wi-Fi network and temporarily disconnect VPNs if the page cannot be reached.
 
@@ -310,18 +322,29 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
-The 51 automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, Tornado column selection and mixed-player clearing, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, the champion-card victory flow, maximum-length winner names, Neon-only settings migration, full-width power-up trays, responsive screen use, sound preferences, and touch-target sizing.
+The automated checks cover every winning line, alternating turns, invalid moves, draws and the draw-to-rematch sheet, hidden power-up placement, pickup inventory, Random Bullet targets, Jumble shuffles from one through sixteen fighters across mixed power-up inventories, Tornado column selection and mixed-player clearing, one-time consumption, tie-breaking, reduced-motion cues and animation recovery, player editing, numeric scores, move effects, the champion-card victory flow, maximum-length winner names, Neon-only settings migration, full-width power-up trays, responsive screen use, sound preferences, touch-target sizing, and GitHub Pages / iOS home-screen metadata.
+
+Build the static GitHub Pages output and preview it under the `/tictaccombat/` subpath:
+
+```sh
+npm run preview
+```
 
 ## 🧱 Project map
 
 ```text
 tictaccombat/
-├── docs/assets/          README screenshots and animated demo
+├── .github/workflows/    GitHub Pages build and deploy
+├── docs/assets/          README screenshots, jumble icon, and demo
+├── icons/                Home-screen, favicon, and manifest icons
+├── scripts/              Static Pages build and subpath preview server
 ├── tests/
 │   ├── e2e/              iPhone and iPad WebKit tests
 │   ├── app-dom.test.js   Browser-DOM interaction tests
-│   └── game-logic.test.js
+│   ├── game-logic.test.js
+│   └── pages.test.js     GitHub Pages paths and iOS metadata
 ├── index.html            Accessible application structure
+├── manifest.webmanifest  Installable web app manifest
 ├── styles.css            Responsive Neon Arena layout and effects
 ├── game.js               UI, players, scoring, effects, and persistence
 ├── game-logic.js         Game rules, hidden pickups, and random targeting
